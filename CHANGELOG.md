@@ -14,7 +14,7 @@ A release's notes on GitHub are its section here, under the highlights in `docs/
 
 ### Added
 
-- Settings → Translation → Only the page in screenshots (off by default): in a screenshot of a reader, Seenly finds the page and sends only that for translation, without the status bar and the reader's bars. It looks for a block with straight edges on a plain background, on the device and without a model; when the edges are not clear or there is other text around, the whole picture is sent. The viewer darkens what was left out, and its crop button changes the frame, sends the whole picture or looks for the page again. A frame set by hand is kept until the app is closed. Visual search, the camera and the screen translator are not affected.
+- Settings → Translation → Only the page in screenshots (off by default): in a screenshot of a reader, Seenly finds the page and sends only that for translation, without the status bar and the reader's bars. It looks for a block with straight edges on a plain dark background, on the device and without a model; when the background is light (it could be the page's own paper), the edges are not clear, the blocks could be panels or there is other text around, the whole picture is sent. The viewer darkens what was left out, and its crop button changes the frame, sends the whole picture or looks for the page again. A frame set by hand is kept until the app is closed. Visual search, the camera and the screen translator are not affected.
 - The google flavor tries ML Kit's scanner on a picture when the open readers find no code. It reads on the device; Google Play services download it when it is first needed.
 
 ## [1.0.0] - 2026-11-27

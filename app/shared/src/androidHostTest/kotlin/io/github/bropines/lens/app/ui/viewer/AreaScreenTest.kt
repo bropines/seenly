@@ -39,17 +39,17 @@ import java.io.File
 class AreaScreenTest : ScreenTest() {
     private val where = Rect(0, 420, 1080, 420 + 1080 * 3 / 2)
 
-    /** The demo page on black, under a status bar and above a page number, as a JPEG. */
-    private fun screenshot(): File {
+    /** The demo page on [background], under a status bar and above a page number, as a JPEG. */
+    private fun screenshot(background: Int = Color.BLACK, ink: Int = Color.WHITE): File {
         val page = BitmapFactory.decodeFile(Demo.image("manga.png").path)
         where.bottom = where.top + where.width() * page.height / page.width
         val bitmap = Bitmap.createBitmap(1080, 2400, Bitmap.Config.ARGB_8888)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
-            color = Color.WHITE
+            color = ink
             textSize = 40f
         }
         Canvas(bitmap).apply {
-            drawColor(Color.BLACK)
+            drawColor(background)
             drawText("12:30", 60f, 80f, paint)
             drawText("87%", 940f, 80f, paint)
             drawText("5 / 24", 490f, 2340f, paint)
@@ -165,6 +165,12 @@ class AreaScreenTest : ScreenTest() {
     @Config(sdk = [35], qualifiers = LANDSCAPE)
     fun theFrameIsMovedByHandOnItsSide() {
         editor("area-land-editor")
+    }
+
+    @Test
+    fun aWhitePageInAWhiteReaderIsNotCutToItsPanels() {
+        val bytes = screenshot(background = Color.WHITE, ink = Color.BLACK).readBytes()
+        assertEquals(null, PageFinder.find(ImagePreparer.decode(bytes)))
     }
 
     @Test

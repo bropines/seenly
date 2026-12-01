@@ -510,7 +510,7 @@
     <string name="viewer_search_this">Search this</string>
     <string name="search_google_app">Search in the Google app</string>
     <string name="only_page">Only the page in screenshots</string>
-    <string name="only_page_desc">When you open a screenshot of a reader, Seenly looks for the page and sends only that for translation, without the status bar and the reader's bars. When its edges are not clear, the whole picture is sent. The frame can be changed in the viewer. Not for visual search, the camera or the screen translator.</string>
+    <string name="only_page_desc">When you open a screenshot of a reader, Seenly looks for the page and sends only that for translation, without the status bar and the reader's bars. This needs a dark background in the reader. On a light one, or when the page's edges are not clear, the whole picture is sent. The frame can be changed in the viewer. Not for visual search, the camera or the screen translator.</string>
     <string name="search_google_app_desc">Visual search opens Google Lens in the Google app with the picture, or the part you circled or tapped, instead of Seenly's own search. A picture Lens may not take is converted first. Ask AI stays in Seenly.</string>
     <string name="account_email">Account address</string>
     <string name="account_email_none">Not found yet: needed to sign Lens requests</string>

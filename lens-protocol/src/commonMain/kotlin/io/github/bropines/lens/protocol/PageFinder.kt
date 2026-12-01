@@ -5,13 +5,15 @@ import kotlin.math.abs
 /**
  * Finds the page in a screenshot of a reader, so that only the page need be
  * sent. No model: the page is the large block with straight edges on a plain
- * background, and the rest is the reader's and the system's bars.
+ * dark background, and the rest is the reader's and the system's bars.
  *
  * It would rather find nothing than cut a line of the page off. It gives up
- * when the page's edges do not show (a white page in a white reader, dark art
- * running into a dark one), when anything but bars lies outside the page
- * (a webtoon's narration between panels, a chat around a picture), and when
- * there is nothing to leave out. Whatever touches the page counts as page.
+ * on a light background, which could be the page's own paper with its panels
+ * for blocks; on several blocks narrower than the screen, which could be the
+ * panels of a black page; when the page's edges do not show (dark art running
+ * into a dark reader); when anything but bars lies outside the page (a
+ * webtoon's narration, a chat around a picture); and when there is nothing to
+ * leave out. Whatever touches the page counts as page.
  */
 public object PageFinder {
     /** The longer side of the grid the picture is looked at on. */
@@ -19,6 +21,9 @@ public object PageFinder {
 
     /** How far each channel may stray from the background (compression noise). */
     private const val TOLERANCE = 24
+
+    /** The brightest a reader's background may be (BT.601 luma, 0..255); anything lighter could be paper. */
+    private const val DARK = 64
 
     /** A block this large a part of the picture is a page, or a panel of one. */
     private const val BLOCK = 0.1f
@@ -52,14 +57,14 @@ public object PageFinder {
         return Region(left.toFloat() / w, top.toFloat() / h, (right - left).toFloat() / w, (bottom - top).toFloat() / h)
     }
 
-    /** The colours of the plain rows and columns, the most common first. */
+    /** The dark colours of the plain rows and columns, the most common first. */
     private fun backgrounds(raster: Raster): List<Int> {
         val w = raster.width
         val h = raster.height
         val colours = mutableListOf<Int>()
         val weights = mutableListOf<Int>()
         fun count(colour: Int?) {
-            if (colour == null) return
+            if (colour == null || !isDark(colour)) return
             val known = colours.indexOfFirst { near(it, colour) }
             if (known >= 0) {
                 weights[known]++
@@ -81,6 +86,9 @@ public object PageFinder {
         for (i in 0 until count step 2) if (!near(raster.argb[start + i * stride], first)) return null
         return first
     }
+
+    private fun isDark(colour: Int): Boolean =
+        ((colour shr 16 and 0xFF) * 299 + (colour shr 8 and 0xFF) * 587 + (colour and 0xFF) * 114) / 1000 <= DARK
 
     private fun near(a: Int, b: Int): Boolean =
         abs((a shr 16 and 0xFF) - (b shr 16 and 0xFF)) <= TOLERANCE &&
@@ -117,6 +125,8 @@ public object PageFinder {
         val all = grid.width * grid.height
         val (large, small) = blocks(grid).partition { it.area >= all * BLOCK }
         if (large.isEmpty() || large.any { !hasEdges(grid, it) }) return null
+        // Pages above each other fill the width; blocks that do not could be panels, with text in the margins.
+        if (large.size > 1 && large.any { it.left > 1 || it.right < grid.width - 2 }) return null
         var page = large.reduce(Cells::with)
         // What overlaps the page is part of it, which can bring in more.
         var outside = small

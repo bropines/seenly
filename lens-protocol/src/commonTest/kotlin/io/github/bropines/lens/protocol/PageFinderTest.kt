@@ -35,6 +35,12 @@ class PageFinderTest {
             }
         }
 
+        /** A panel: a black line around paper and art. */
+        fun panel(x: IntRange, y: IntRange) {
+            rect(x, y, 0xFF000000.toInt())
+            page(x.first + 6..x.last - 6, y.first + 6..y.last - 6)
+        }
+
         fun statusBar(colour: Int) {
             text(60..200, 40..70, colour)
             text(860..1020, 40..70, colour)
@@ -80,11 +86,43 @@ class PageFinderTest {
     }.noisy(8).finds(0..1079, 430..1960, spare = 24)
 
     @Test
-    fun aDarkPageInAWhiteReader() = phone(white).apply {
-        statusBar(black)
-        page(60..1020, 400..1900, paper = grey)
-        text(60..1000, 2290..2310, black)
+    fun aPageWithRoomAroundItInADarkGreyReader() = phone(grey).apply {
+        statusBar(white)
+        page(60..1020, 400..1900)
+        text(60..1000, 2290..2310, white)
     }.finds(60..1020, 400..1900)
+
+    @Test
+    fun aLightBackgroundCouldBeThePagesOwnPaper() {
+        for (paper in listOf(white, 0xFFF4ECD8.toInt(), 0xFF9A9A9A.toInt())) {
+            // Panels, the first as wide as the screen, with a word in the page's margin under them.
+            phone(paper).apply {
+                statusBar(black)
+                panel(0..1079, 400..900)
+                panel(50..520, 930..1400)
+                panel(560..1030, 930..1400)
+                panel(50..1030, 1430..2250)
+                text(60..200, 2270..2300, black)
+            }.find() shouldBe null
+            // A picture alone: a page, or the only panel of one.
+            phone(paper).apply {
+                statusBar(black)
+                page(60..1020, 400..1900, paper = grey)
+            }.find() shouldBe null
+        }
+    }
+
+    @Test
+    fun panelsOnABlackPageAreNotPages() {
+        phone().apply {
+            statusBar(white)
+            page(50..1030, 400..900)
+            page(50..520, 930..1400)
+            page(560..1030, 930..1400)
+            page(50..1030, 1430..2250)
+            text(60..200, 2270..2300, white)
+        }.find() shouldBe null
+    }
 
     @Test
     fun aSpreadOnASidewaysScreen() = Screen(2400, 1080, black).apply {
