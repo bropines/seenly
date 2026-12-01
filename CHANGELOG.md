@@ -6,6 +6,8 @@ A release's notes on GitHub are its section here, under the highlights in `docs/
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-01
+
 ### Fixed
 
 - Barcodes and PDF417 in pictures are found again, and so are Data Matrix and Aztec codes around the middle of a picture, as before 1.0.0: its new QR reader knows only QR codes, and nothing looked for the others. The camera was not affected.
