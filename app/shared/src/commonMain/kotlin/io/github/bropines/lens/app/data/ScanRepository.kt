@@ -18,6 +18,9 @@ import io.github.bropines.lens.protocol.LensSearchSession
 import io.github.bropines.lens.protocol.SearchPageOptions
 import io.github.bropines.lens.protocol.ScanOptions
 import io.github.bropines.lens.protocol.ScanResult
+import io.github.bropines.lens.protocol.ImagePreparer
+import io.github.bropines.lens.protocol.PageFinder
+import io.github.bropines.lens.protocol.Region
 import io.github.bropines.lens.app.platform.quarterTurns
 import io.github.bropines.lens.app.platform.rotateEncodedImage
 import io.github.vinceglb.filekit.readBytes
@@ -29,15 +32,27 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlin.math.roundToInt
 
 /** A scan and where it was made: by Lens, or [offline] on the device, which reads and translates less well. */
-data class Scanned(val result: ScanResult, val offline: Boolean = false)
+data class Scanned(
+    val result: ScanResult,
+    val offline: Boolean = false,
+    /** The part of the picture that was read; null when all of it was. */
+    val area: Region? = null,
+)
 
 /** What the viewer asks of the scanner: [ScanRepository] in the app, a stand-in in tests. */
 interface PageScanner {
     fun rotation(item: GalleryItem): Int
 
     fun setRotation(item: GalleryItem, turns: Int)
+
+    /** The part of [item] to send, as chosen by hand, in the picture as turned; null when the page is looked for. */
+    fun area(item: GalleryItem): Region?
+
+    /** Null to look for the page again, [Region.Whole] to send everything. Counts while [AppSettings.onlyPage] is on. */
+    fun setArea(item: GalleryItem, area: Region?)
 
     /**
      * Scans [item] turned [rotation] quarter turns clockwise. [fresh] asks the
@@ -95,7 +110,18 @@ class ScanRepository(private val lens: LensClient, private val history: HistoryR
 
     override fun setRotation(item: GalleryItem, turns: Int) {
         val q = quarterTurns(turns)
+        // What was chosen by hand stays the same part of the picture.
+        areas[item.key]?.let { area -> areas[item.key] = area.turned(q - rotation(item)) }
         if (q == 0) rotations.remove(item.key) else rotations[item.key] = q
+    }
+
+    /** What to send per item key, set in the viewer; kept for the app's run. */
+    private val areas = mutableMapOf<String, Region>()
+
+    override fun area(item: GalleryItem): Region? = areas[item.key]
+
+    override fun setArea(item: GalleryItem, area: Region?) {
+        if (area == null) areas.remove(item.key) else areas[item.key] = area
     }
 
     /** [item]'s bytes as uploaded: turned by [rotation] quarter turns clockwise. */
@@ -111,8 +137,10 @@ class ScanRepository(private val lens: LensClient, private val history: HistoryR
         val local = onDevice?.takeIf { settings.onDevice.always }
         // The two scanners give different answers for one page, so each has its own cache entry.
         val key = cacheKey(item, settings, rotation) + if (local != null) "|device" else ""
+        // Read here, with the key: the choice may change while the scan is under way.
+        val chosenArea = areas[item.key]
         if (!fresh) remembered(key)?.let { return it }
-        return flights.run(if (fresh) "$key|fresh" else key) { load(key, item, settings, rotation, local, fresh, place) }
+        return flights.run(if (fresh) "$key|fresh" else key) { load(key, item, settings, rotation, chosenArea, local, fresh, place) }
     }
 
     private suspend fun remembered(key: String): Scanned? = lock.withLock {
@@ -125,6 +153,7 @@ class ScanRepository(private val lens: LensClient, private val history: HistoryR
         item: GalleryItem,
         settings: AppSettings,
         rotation: Int,
+        chosenArea: Region?,
         local: OnDeviceScanner?,
         fresh: Boolean,
         place: PagePlace?,
@@ -132,21 +161,31 @@ class ScanRepository(private val lens: LensClient, private val history: HistoryR
         if (!fresh) remembered(key)?.let { return it }
         val original = item.file.readBytes()
         val turns = quarterTurns(rotation)
-        val stamp = ScanStamp(scanSpec(settings, device = local != null), turns, original.size.toLong(), contentHash(original))
+        val bytes = turned(original, turns)
+        // A scan on the device sends nothing, so there is nothing to leave out.
+        val raster = if (settings.onlyPage && local == null) withContext(Dispatchers.Default) { ImagePreparer.decode(bytes) } else null
+        val area = raster
+            ?.let { pixels -> chosenArea ?: withContext(Dispatchers.Default) { PageFinder.find(pixels) } }
+            ?.takeIf { it != Region.Whole }
+        val stamp = ScanStamp(scanSpec(settings, device = local != null, area), turns, original.size.toLong(), contentHash(original))
         if (!fresh) {
             history.reuse(item, settings.targetLanguage, stamp)?.let { stored ->
-                return Scanned(stored, offline = local != null).also { put(key, it) }
+                // A history entry opens as it was stored, whatever would be sent today.
+                return Scanned(stored, offline = local != null, area = area.takeIf { item.historyId == null }).also { put(key, it) }
             }
         }
-        val bytes = turned(original, turns)
         // Tall pages (screenshots, webtoon strips) go up in full-resolution bands. Search
         // makes its own untranslated upload (searchSession), so this needs no session.
         val scanned = when {
             local != null -> Scanned(local.scan(bytes, settings, download = true), offline = true)
             else -> try {
-                Scanned(scanSwapping(settings) { lens.scanTiled(bytes, it.toScanOptions()) })
+                val result = scanSwapping(settings) {
+                    val options = it.toScanOptions()
+                    if (raster == null) lens.scanTiled(bytes, options) else lens.scanTiled(raster, options, area ?: Region.Whole)
+                }
+                Scanned(result, area = area)
             } catch (e: Exception) {
-                fallback(bytes, settings, e)
+                fallback(bytes, settings, e).let { if (area == null) it else it.copy(result = it.result.inside(area), area = area) }
             }
         }
         // A fallback is not remembered: the next look at the page should try Lens again.
@@ -276,7 +315,8 @@ class ScanRepository(private val lens: LensClient, private val history: HistoryR
 
     /** The rotation is part of the key: the 0° and 90° scans of a page have different boxes. */
     private fun cacheKey(item: GalleryItem, s: AppSettings, rotation: Int = 0) =
-        "${item.key}|${s.targetLanguage}|${s.sourceLanguage}|${s.ocrLanguage}|${s.swapSpec()}|r${quarterTurns(rotation)}"
+        "${item.key}|${s.targetLanguage}|${s.sourceLanguage}|${s.ocrLanguage}|${s.swapSpec()}|r${quarterTurns(rotation)}" +
+            if (s.onlyPage) "|" + (areas[item.key]?.spec() ?: "page") else ""
 
     private companion object {
         const val CACHE_SIZE = 200
@@ -288,11 +328,28 @@ class ScanRepository(private val lens: LensClient, private val history: HistoryR
     }
 }
 
-/** How a scan was asked for, as history stores it: the source language, the recognition hint and the scanner. */
-internal fun scanSpec(settings: AppSettings, device: Boolean): String =
+/** This part of a picture after the picture is turned [turns] quarter turns clockwise. */
+internal fun Region.turned(turns: Int): Region =
+    (0 until quarterTurns(turns)).fold(this) { r, _ -> Region(1f - r.bottom, r.left, r.height, r.width) }
+
+private fun Region.spec(): String = listOf(left, top, width, height).joinToString(",") { (it * 10_000).roundToInt().toString() }
+
+/** Only the paragraphs in [area]: what a scan of that part alone would have found. */
+private fun ScanResult.inside(area: Region): ScanResult = copy(
+    paragraphs = paragraphs.filter { p ->
+        p.box?.let { it.centerX in area.left..area.right && it.centerY in area.top..area.bottom } ?: true
+    },
+)
+
+/**
+ * How a scan was asked for, as history stores it: the source language, the
+ * recognition hint, the scanner and the part of the picture ([area]; null for all of it).
+ */
+internal fun scanSpec(settings: AppSettings, device: Boolean, area: Region? = null): String =
     "${settings.sourceLanguage ?: "auto"}|${settings.ocrLanguage}|${if (device) "device" else "lens"}" +
         // A result that may have gone into the second language is that language's, not the target's.
-        settings.swapSpec().let { if (it == "-") "" else "|2:$it" }
+        settings.swapSpec().let { if (it == "-") "" else "|2:$it" } +
+        (area?.let { "|a:" + it.spec() } ?: "")
 
 /** What the second-language swap would do with these settings: its language, or "-" when it cannot happen. */
 fun AppSettings.swapSpec(): String =

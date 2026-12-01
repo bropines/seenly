@@ -19,6 +19,7 @@ import io.github.bropines.lens.app.ui.uiText
 import io.github.bropines.lens.protocol.DetectedObject
 import io.github.bropines.lens.protocol.LensException
 import io.github.bropines.lens.protocol.LensSearchSession
+import io.github.bropines.lens.protocol.Region
 import io.github.bropines.lens.protocol.ScanResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -79,7 +80,8 @@ sealed interface PageState {
     data object Loading : PageState
 
     /** [offline]: scanned on the device, not by Lens, so the page says so. */
-    data class Ready(val result: ScanResult, val offline: Boolean = false) : PageState
+    /** [area]: the part of the picture that was read, when not all of it was. */
+    data class Ready(val result: ScanResult, val offline: Boolean = false, val area: Region? = null) : PageState
     data class Failed(val message: UiText, val kind: FailKind = FailKind.Other) : PageState
 }
 
@@ -100,6 +102,9 @@ class ViewerViewModel(
     /** How many pages past the visible one are scanned ahead of the reader. */
     private val preload: Int = PRELOAD,
 ) : ViewModel() {
+    /** Pages are looked for in screenshots, not in what the camera shot. */
+    val findsPages: Boolean = gallery.origin != GalleryOrigin.Camera
+
     // Starts from the settings already read, not the defaults: a first scan in the default
     // language would be a request thrown away a moment later.
     val settings: StateFlow<AppSettings> =
@@ -142,7 +147,7 @@ class ViewerViewModel(
         // this StateFlow has the new value - rescanning in the old language.
         viewModelScope.launch {
             settings
-                .map { listOf(it.targetLanguage, it.sourceLanguage, it.ocrLanguage, it.swapSpec()) }
+                .map { listOf(it.targetLanguage, it.sourceLanguage, it.ocrLanguage, it.swapSpec(), findsPages && it.onlyPage) }
                 .distinctUntilChanged()
                 .drop(1)
                 .collect {
@@ -226,6 +231,21 @@ class ViewerViewModel(
         _failed.update { it - index }
         _objects.update { it - index }
         ensure(index)
+    }
+
+    /** What to send of page [index], if chosen by hand. */
+    fun chosenArea(index: Int): Region? = scans.area(gallery.items[index])
+
+    /** Reads page [index] again, sending only [area]; null looks for the page, [Region.Whole] sends everything. */
+    fun setArea(index: Int, area: Region?) {
+        val item = gallery.items[index]
+        scans.setArea(item, area)
+        jobs.remove(index)?.cancel()
+        _pages.update { it - index }
+        _stale.update { it - index }
+        _failed.update { it - index }
+        // A history entry would come back as it was stored, whatever its area.
+        ensure(index, fresh = item.historyId != null)
     }
 
     /** Tries page [index] again after a failure, or Lens again after a scan on the device. */
@@ -328,9 +348,10 @@ class ViewerViewModel(
         if (!isStale) _pages.update { it + (index to PageState.Loading) }
         val rotation = rotationOf(index)
         val item = gallery.items[index]
+        val asked = settings.value.let { if (findsPages) it else it.copy(onlyPage = false) }
         jobs[index] = viewModelScope.launch {
             val next = try {
-                scans.scan(item, settings.value, rotation, fresh, placeOf(index)).let { PageState.Ready(it.result, it.offline) }
+                scans.scan(item, asked, rotation, fresh, placeOf(index)).let { PageState.Ready(it.result, it.offline, it.area) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: OnDeviceException) {

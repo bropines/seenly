@@ -38,6 +38,30 @@ public data class ScanResult(
         get() = paragraphs.mapNotNull { it.translation?.text }.takeIf { it.isNotEmpty() }?.joinToString("\n")
 }
 
+/** This result of scanning [rect] of a [width] x [height] image, its boxes normalised to that whole image. */
+internal fun ScanResult.placedIn(rect: PixelRect, width: Int, height: Int): ScanResult {
+    fun Box.placed() = Box(
+        centerX = (rect.x + centerX * rect.width) / width,
+        centerY = (rect.y + centerY * rect.height) / height,
+        width = this.width * rect.width / width,
+        height = this.height * rect.height / height,
+        rotation = rotation,
+    )
+    return copy(
+        paragraphs = paragraphs.map { paragraph ->
+            paragraph.copy(
+                box = paragraph.box?.placed(),
+                lines = paragraph.lines.map { line ->
+                    line.copy(box = line.box?.placed(), words = line.words.map { it.copy(box = it.box?.placed()) })
+                },
+            )
+        },
+        imageWidth = width,
+        imageHeight = height,
+        objects = objects.map { it.copy(box = it.box.placed()) },
+    )
+}
+
 /** Something Lens detected in the image. [id] means something only to the upload it came from. */
 @Serializable
 public data class DetectedObject(val id: String, val box: Box)

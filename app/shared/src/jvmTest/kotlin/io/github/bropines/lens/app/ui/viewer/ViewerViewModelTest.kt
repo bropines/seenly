@@ -4,6 +4,7 @@ import io.github.bropines.lens.app.TestServices
 import io.github.bropines.lens.app.data.AppSettings
 import io.github.bropines.lens.app.data.Gallery
 import io.github.bropines.lens.app.data.GalleryItem
+import io.github.bropines.lens.app.data.GalleryOrigin
 import io.github.bropines.lens.app.data.PageScanner
 import io.github.bropines.lens.app.data.Scanned
 import io.github.bropines.lens.app.data.SearchTarget
@@ -11,6 +12,7 @@ import io.github.bropines.lens.app.data.SettingsRepository
 import io.github.bropines.lens.app.data.ViewerLibrary
 import io.github.bropines.lens.app.data.history.PagePlace
 import io.github.bropines.lens.app.scanResult
+import io.github.bropines.lens.protocol.Region
 import io.github.bropines.lens.protocol.LensException
 import io.github.vinceglb.filekit.PlatformFile
 import kotlinx.coroutines.CancellationException
@@ -18,6 +20,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -71,8 +74,16 @@ class ViewerViewModelTest {
             this.turns[item.key] = turns
         }
 
+        private val areas = mutableMapOf<String, Region>()
+        val askedOnlyPage = mutableListOf<Boolean>()
+        override fun area(item: GalleryItem): Region? = areas[item.key]
+        override fun setArea(item: GalleryItem, area: Region?) {
+            if (area == null) areas.remove(item.key) else areas[item.key] = area
+        }
+
         override suspend fun scan(item: GalleryItem, settings: AppSettings, rotation: Int, fresh: Boolean, place: PagePlace?): Scanned {
             asked += item.name
+            askedOnlyPage += settings.onlyPage
             if (fresh) askedFresh += item.name
             places += place
             answer?.let { return it(item) }
@@ -292,6 +303,38 @@ class ViewerViewModelTest {
         vm.onPageVisible(0)
         advanceUntilIdle()
         assertEquals(listOf<PagePlace?>(null), scanner.places)
+    }
+
+    @Test
+    fun aNewPartToSendReadsThePageAgain() = runTest(dispatcher) {
+        val scanner = FakeScanner().apply { answer = { Scanned(scanResult(it.name), area = area(it)) } }
+        val vm = viewer(pages(1), scanner, preload = 0)
+        vm.onPageVisible(0)
+        advanceUntilIdle()
+
+        val part = Region(0f, 0.1f, 1f, 0.8f)
+        vm.setArea(0, part)
+        assertIs<PageState.Loading>(vm.pages.value[0])
+        advanceUntilIdle()
+        assertEquals(part, vm.chosenArea(0))
+        assertEquals(part, assertIs<PageState.Ready>(vm.pages.value[0]).area)
+        assertEquals(listOf("p0.png", "p0.png"), scanner.asked)
+        // An earlier answer for the same part will do.
+        assertTrue(scanner.askedFresh.isEmpty())
+    }
+
+    @Test
+    fun pagesAreNotLookedForInCameraShots() = runTest(dispatcher) {
+        val settings = SettingsRepository(services)
+        settings.update { it.copy(onlyPage = true) }
+        settings.current.first { it.onlyPage }
+        for ((origin, expected) in listOf(GalleryOrigin.Files to true, GalleryOrigin.Camera to false)) {
+            val scanner = FakeScanner().apply { answer = { Scanned(scanResult(it.name)) } }
+            val vm = ViewerViewModel(pages(1).copy(origin = origin), scanner, settings, null, 0)
+            vm.onPageVisible(0)
+            advanceUntilIdle()
+            assertEquals(listOf(expected), scanner.askedOnlyPage)
+        }
     }
 
     @Test

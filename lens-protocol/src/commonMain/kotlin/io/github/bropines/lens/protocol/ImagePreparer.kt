@@ -35,7 +35,8 @@ public object ImagePreparer {
     public fun prepare(bytes: ByteArray, alphaMode: AlphaMode = AlphaMode.Contrast): PreparedImage =
         prepare(decode(bytes), alphaMode)
 
-    internal fun decode(bytes: ByteArray): Raster = try {
+    /** [bytes] as pixels, or [LensException.UnreadableImage]. */
+    public fun decode(bytes: ByteArray): Raster = try {
         PlatformImages.decode(bytes)
     } catch (e: LensException) {
         throw e

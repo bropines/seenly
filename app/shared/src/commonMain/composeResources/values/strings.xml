@@ -203,6 +203,10 @@
     <!-- Viewer -->
     <string name="viewer_show_translation">Show translation</string>
     <string name="viewer_hide_translation">Hide translation</string>
+    <string name="viewer_area">Part to translate</string>
+    <string name="viewer_area_hint">Pull the frame's sides or corners. Only what is inside is sent for translation; visual search still sends the whole picture.</string>
+    <string name="viewer_area_read">Translate</string>
+    <string name="viewer_area_auto">Find the page</string>
     <string name="viewer_rotate">Rotate 90° clockwise</string>
     <string name="viewer_translating_to">Translating into %1$s…</string>
     <string name="viewer_recognising">Recognising text…</string>
@@ -505,7 +509,9 @@
     <string name="links_browser_desc">Search results and links open in the browser app itself, apart from Seenly.</string>
     <string name="viewer_search_this">Search this</string>
     <string name="search_google_app">Search in the Google app</string>
-    <string name="search_google_app_desc">Visual search opens Google Lens in the Google app with the picture, or the part you circled or tapped, instead of Seenly\'s own search. A picture Lens may not take is converted first. Ask AI stays in Seenly.</string>
+    <string name="only_page">Only the page in screenshots</string>
+    <string name="only_page_desc">When you open a screenshot of a reader, Seenly looks for the page and sends only that for translation, without the status bar and the reader's bars. When its edges are not clear, the whole picture is sent. The frame can be changed in the viewer. Not for visual search, the camera or the screen translator.</string>
+    <string name="search_google_app_desc">Visual search opens Google Lens in the Google app with the picture, or the part you circled or tapped, instead of Seenly's own search. A picture Lens may not take is converted first. Ask AI stays in Seenly.</string>
     <string name="account_email">Account address</string>
     <string name="account_email_none">Not found yet: needed to sign Lens requests</string>
     <string name="account_email_hint">Lens signs requests with the account’s address, as Chrome does. Seenly asks Google for it after you connect; type it here if that did not work.</string>

@@ -54,10 +54,21 @@ public class LensClient(
      * The result covers the whole image either way.
      */
     public suspend fun scanTiled(image: ByteArray, options: ScanOptions = ScanOptions()): ScanResult {
-        val raster = withContext(Dispatchers.Default) { ImagePreparer.decode(image) }
-        return Tiling.scan(raster) { band ->
+        return scanTiled(withContext(Dispatchers.Default) { ImagePreparer.decode(image) }, options)
+    }
+
+    /**
+     * The same for a decoded image, of which only [area] is sent. The boxes of
+     * the result are still normalised to the whole of [image].
+     */
+    public suspend fun scanTiled(image: Raster, options: ScanOptions = ScanOptions(), area: Region = Region.Whole): ScanResult {
+        val rect = area.toPixels(image.width, image.height)
+        val whole = rect.width == image.width && rect.height == image.height
+        val sent = if (whole) image else withContext(Dispatchers.Default) { image.crop(rect) }
+        val result = Tiling.scan(sent) { band ->
             scan(withContext(Dispatchers.Default) { ImagePreparer.prepare(band, options.alphaMode) }, options)
         }
+        return if (whole) result else result.placedIn(rect, image.width, image.height)
     }
 
     /**

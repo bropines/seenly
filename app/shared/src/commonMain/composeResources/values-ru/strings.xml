@@ -208,6 +208,10 @@
     <!-- Viewer -->
     <string name="viewer_show_translation">Показать перевод</string>
     <string name="viewer_hide_translation">Скрыть перевод</string>
+    <string name="viewer_area">Что переводить</string>
+    <string name="viewer_area_hint">Потяните рамку за края или углы. На перевод уйдёт только то, что внутри. Визуальный поиск по-прежнему отправляет всю картинку.</string>
+    <string name="viewer_area_read">Перевести</string>
+    <string name="viewer_area_auto">Найти страницу</string>
     <string name="viewer_rotate">Повернуть на 90° по часовой</string>
     <string name="viewer_translating_to">Перевожу на %1$s…</string>
     <string name="viewer_recognising">Распознаю текст…</string>
@@ -510,6 +514,8 @@
     <string name="links_browser_desc">Результаты поиска и ссылки открываются в самом браузере, отдельно от Seenly.</string>
     <string name="viewer_search_this">Найти это</string>
     <string name="search_google_app">Искать в приложении Google</string>
+    <string name="only_page">Только страница на скриншотах</string>
+    <string name="only_page_desc">В открытом скриншоте читалки Seenly находит страницу и отправляет на перевод только её, без строки состояния и панелей. Если границы неясны, уходит вся картинка. Рамку можно поправить в просмотрщике. Не действует для визуального поиска, камеры и перевода экрана.</string>
     <string name="search_google_app_desc">Визуальный поиск открывает Google Lens в приложении Google с картинкой или обведённой либо выбранной частью вместо собственного поиска Seenly. Картинку, которую Lens может не принять, Seenly сначала конвертирует. «Спросить ИИ» остаётся в Seenly.</string>
     <string name="account_email">Адрес аккаунта</string>
     <string name="account_email_none">Пока не найден: нужен для подписи запросов к Lens</string>

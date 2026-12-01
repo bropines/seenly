@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.FormatAlignLeft
 import androidx.compose.material.icons.rounded.AutoFixHigh
+import androidx.compose.material.icons.rounded.Crop
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.ImageSearch
 import androidx.compose.material.icons.rounded.Menu
@@ -131,6 +132,12 @@ private fun TranslationPage(graph: AppGraph, settings: AppSettings, update: Upda
                 stringResource(Res.string.settings_ocr_hint),
                 if (settings.ocrLanguage.isEmpty()) stringResource(Res.string.settings_ocr_hint_none) else languageName(settings.ocrLanguage),
             ) { picker = "ocr" }
+        }
+        SettingsCard {
+            Toggle(
+                Icons.Rounded.Crop, stringResource(Res.string.only_page),
+                stringResource(Res.string.only_page_desc), settings.onlyPage,
+            ) { on -> update { it.copy(onlyPage = on) } }
         }
         SettingsCard(stringResource(Res.string.text_translation)) {
             Setting(

@@ -73,6 +73,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
 import io.github.bropines.lens.protocol.Region
 import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Crop
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.HourglassTop
@@ -313,6 +314,8 @@ fun ViewerScreen(
     var menuAt by remember { mutableStateOf<Offset?>(null) }
     var sharing by remember { mutableStateOf(false) }
     var exporting by remember { mutableStateOf(false) }
+    // The page whose part to send is being chosen, by its number and turn.
+    var choosingArea by remember { mutableStateOf<Int?>(null) }
     var grab by remember { mutableStateOf(Offset.Zero) }
     var armed by remember { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
@@ -561,6 +564,19 @@ fun ViewerScreen(
         vm.rotate(pager.currentPage)
     }
 
+    // Which part of the picture goes out matters only where a part may, and where anything goes out at all.
+    val chooseArea: (() -> Unit)? = if (settings.onlyPage && vm.findsPages && !settings.onDevice.always) {
+        {
+            if (renders[pager.currentPage] != null) {
+                selection.clear()
+                tappedParagraph = null
+                choosingArea = pager.currentPage
+            }
+        }
+    } else {
+        null
+    }
+
     // The controls, laid out under the picture when the phone is upright and beside it when turned.
     val languageBar: @Composable (Modifier, Boolean) -> Unit = { modifier, onDark ->
         LanguageBar(
@@ -787,6 +803,12 @@ fun ViewerScreen(
             onToggleOriginal = { overlayHidden = !overlayHidden; selection.clear() },
         )
 
+        // With the controls up, what was left out of a page read in part is darkened.
+        val sentArea = (current as? PageState.Ready)?.area
+        if (chrome && quiet && sentArea != null && !zoomed && !searchMode && !handle.strip && handle.owner == items[front].key && !handle.picture.isEmpty) {
+            AreaFrame(sentArea, handle.picture)
+        }
+
         // Where the code is, framed on the picture as the camera frames it; not while zoomed or searching.
         val framedKey = codeKey(front)
         // A closed card leaves a quiet frame behind; tapping the code brings the card back.
@@ -877,6 +899,11 @@ fun ViewerScreen(
                                     contentDescription = stringResource(if (compact) Res.string.viewer_panel_expand else Res.string.viewer_panel_collapse),
                                 )
                             }
+                            if (chooseArea != null) {
+                                FilledTonalIconButton(onClick = chooseArea, modifier = Modifier.size(48.dp)) {
+                                    Icon(Icons.Rounded.Crop, contentDescription = stringResource(Res.string.viewer_area))
+                                }
+                            }
                             // A sideways photo reads badly: turn it upright, a quarter per tap, and it is read again.
                             FilledTonalIconButton(onClick = ::rotateFront, modifier = Modifier.size(48.dp)) {
                                 Icon(
@@ -925,6 +952,7 @@ fun ViewerScreen(
         exit = FastOut + shrinkHorizontally(tween(150)),
     ) {
         ViewerSidePanel(
+            onArea = chooseArea,
             onRotate = ::rotateFront,
             peek = {
                 PeekButton(
@@ -940,6 +968,25 @@ fun ViewerScreen(
         )
     }
     }
+    }
+
+    choosingArea?.let { index ->
+        val shown = renders[index]?.bitmap
+        if (shown == null) {
+            choosingArea = null
+        } else {
+            val chosen = vm.chosenArea(index)
+            AreaEditor(
+                image = shown,
+                initial = chosen ?: (pages[index] as? PageState.Ready)?.area ?: Region.Whole,
+                byHand = chosen != null,
+                onDismiss = { choosingArea = null },
+                onChoose = {
+                    choosingArea = null
+                    vm.setArea(index, it)
+                },
+            )
+        }
     }
 
     if (sharing) {
@@ -1302,6 +1349,8 @@ private fun ViewerBottomPanel(
  */
 @Composable
 private fun ViewerSidePanel(
+    /** Choosing the part to send; null where there is no choice. */
+    onArea: (() -> Unit)?,
     onRotate: () -> Unit,
     peek: @Composable () -> Unit,
     languageBar: @Composable () -> Unit,
@@ -1323,6 +1372,11 @@ private fun ViewerSidePanel(
                 verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.Bottom),
             ) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
+                    if (onArea != null) {
+                        FilledTonalIconButton(onClick = onArea, modifier = Modifier.size(48.dp)) {
+                            Icon(Icons.Rounded.Crop, contentDescription = stringResource(Res.string.viewer_area))
+                        }
+                    }
                     FilledTonalIconButton(onClick = onRotate, modifier = Modifier.size(48.dp)) {
                         Icon(Icons.AutoMirrored.Rounded.RotateRight, contentDescription = stringResource(Res.string.viewer_rotate))
                     }
