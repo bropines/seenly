@@ -1,0 +1,75 @@
+libwechatqr.so is built from the following, none of it modified, except that a stand-in
+header replaces OpenCV's dnn module. Apache License 2.0 is in LICENSE.txt beside this file.
+
+== OpenCV 4.14.0, modules core and imgproc (Apache License 2.0) ==
+https://github.com/opencv/opencv
+
+Copyright (C) 2000-2022, Intel Corporation, all rights reserved.
+Copyright (C) 2009-2011, Willow Garage Inc., all rights reserved.
+Copyright (C) 2009-2016, NVIDIA Corporation, all rights reserved.
+Copyright (C) 2010-2013, Advanced Micro Devices, Inc., all rights reserved.
+Copyright (C) 2015-2023, OpenCV Foundation, all rights reserved.
+Copyright (C) 2008-2016, Itseez Inc., all rights reserved.
+Copyright (C) 2019-2023, Xperience AI, all rights reserved.
+Copyright (C) 2019-2022, Shenzhen Institute of Artificial Intelligence and Robotics for Society, all rights reserved.
+Copyright (C) 2022-2023, Southern University of Science And Technology, all rights reserved.
+Copyright (C) 2023-2025, OpenCV AI, all rights reserved.
+
+Third party copyrights are property of their respective owners.
+
+== WeChat QRCode, opencv_contrib 4.14.0, module wechat_qrcode (Apache License 2.0) ==
+https://github.com/opencv/opencv_contrib/tree/4.14.0/modules/wechat_qrcode
+
+Tencent is pleased to support the open source community by making WeChat QRCode available.
+
+Copyright (C) 2021 THL A29 Limited, a Tencent company.  All rights reserved.
+The below software in this distribution may have been modified by THL A29 Limited ("Tencent Modifications").
+All Tencent Modifications are Copyright (C) THL A29 Limited.
+
+WeChat QRCode is licensed under the Apache License Version 2.0, except for the third-party components listed below.
+
+It contains ZXing (Apache License 2.0):
+Copyright (c) zxing authors and contributors
+Please note this software may have been modified by Tencent.
+
+== cpufeatures, from the Android NDK, in the armeabi-v7a library (Apache License 2.0) ==
+
+Copyright (C) 2016 The Android Open Source Project
+
+== Berkeley SoftFloat Release 3c, inside OpenCV's core ==
+
+License for Berkeley SoftFloat Release 3c
+
+John R. Hauser
+2017 February 10
+
+The following applies to the whole of SoftFloat Release 3c as well as to
+each source file individually.
+
+Copyright 2011, 2012, 2013, 2014, 2015, 2016, 2017 The Regents of the
+University of California.  All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+ 1. Redistributions of source code must retain the above copyright notice,
+    this list of conditions, and the following disclaimer.
+
+ 2. Redistributions in binary form must reproduce the above copyright
+    notice, this list of conditions, and the following disclaimer in the
+    documentation and/or other materials provided with the distribution.
+
+ 3. Neither the name of the University nor the names of its contributors
+    may be used to endorse or promote products derived from this software
+    without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE REGENTS AND CONTRIBUTORS "AS IS", AND ANY
+EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE, ARE
+DISCLAIMED.  IN NO EVENT SHALL THE REGENTS OR CONTRIBUTORS BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF
+THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.

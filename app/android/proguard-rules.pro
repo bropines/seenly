@@ -22,4 +22,3 @@
 -keep class com.google.mlkit.common.sdkinternal.** { *; }
 -dontwarn com.google.mlkit.**
 
-# zxing-cpp builds its results from native code through JNI: keep them whole.

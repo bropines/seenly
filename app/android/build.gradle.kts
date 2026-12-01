@@ -150,6 +150,7 @@ dependencies {
     "googleImplementation"(libs.mlkit.text.korean)
     "googleImplementation"(libs.mlkit.text.devanagari)
     "googleImplementation"(libs.mlkit.language.id)
+    "googleImplementation"(libs.mlkit.barcode)
     "googleImplementation"(libs.mlkit.translate)
     "googleImplementation"(libs.play.services.base)
     // Language tags as the app spells them, for mapping to ML Kit's.

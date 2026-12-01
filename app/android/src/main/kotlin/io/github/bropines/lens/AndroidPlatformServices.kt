@@ -151,6 +151,10 @@ class AndroidPlatformServices(private val context: Context) : PlatformServices {
 
     override val canChooseLinkOpening: Boolean get() = true
 
+    // The open decoders first; ML Kit, in the google flavor, only for what they miss.
+    override suspend fun findCode(image: ByteArray): io.github.bropines.lens.app.ui.camera.CodeHit? =
+        super.findCode(image) ?: io.github.bropines.lens.ondevice.readCodeWithGoogle(image)
+
     private val googleLens by lazy { GoogleLensHandoff(context) }
 
     // Asked each time: the Google app can be installed or removed while Seenly runs.

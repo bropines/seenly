@@ -2,7 +2,7 @@
   "uniqueId": "org.opencv:wechat_qrcode",
   "artifactVersion": "4.14.0",
   "name": "OpenCV and WeChat QR code decoder",
-  "description": "OpenCV's core and imgproc modules with Tencent's WeChat QR code decoder (opencv_contrib wechat_qrcode), built from source into Seenly's QR reader.",
+  "description": "OpenCV's core and imgproc modules with Tencent's WeChat QR code decoder (opencv_contrib wechat_qrcode), built from source into Seenly's QR reader. Contains Berkeley SoftFloat 3c, Copyright 2011-2017 The Regents of the University of California (BSD-3-Clause).",
   "website": "https://github.com/opencv/opencv_contrib/tree/4.x/modules/wechat_qrcode",
   "developers": [
     {
@@ -13,6 +13,7 @@
     }
   ],
   "licenses": [
-    "Apache-2.0"
+    "Apache-2.0",
+    "BSD-3-Clause"
   ]
 }

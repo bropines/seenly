@@ -78,6 +78,7 @@ mlkit-text-chinese = { module = "com.google.android.gms:play-services-mlkit-text
 mlkit-text-japanese = { module = "com.google.android.gms:play-services-mlkit-text-recognition-japanese", version = "16.0.2" }
 mlkit-text-korean = { module = "com.google.android.gms:play-services-mlkit-text-recognition-korean", version = "16.0.2" }
 mlkit-text-devanagari = { module = "com.google.android.gms:play-services-mlkit-text-recognition-devanagari", version = "16.0.2" }
+mlkit-barcode = { module = "com.google.android.gms:play-services-mlkit-barcode-scanning", version = "18.3.1" }
 mlkit-language-id = { module = "com.google.android.gms:play-services-mlkit-language-id", version = "17.0.0" }
 mlkit-translate = { module = "com.google.mlkit:translate", version = "17.0.3" }
 play-services-base = { module = "com.google.android.gms:play-services-base", version = "18.11.1" }

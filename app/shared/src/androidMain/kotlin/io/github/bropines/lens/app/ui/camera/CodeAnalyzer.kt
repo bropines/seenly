@@ -30,11 +30,7 @@ class CodeAnalyzer(private val onCode: (ScannedCode, List<Offset>) -> Unit) : Im
     private val reader = MultiFormatReader().apply {
         setHints(
             mapOf(
-                DecodeHintType.POSSIBLE_FORMATS to listOf(
-                    BarcodeFormat.QR_CODE, BarcodeFormat.DATA_MATRIX, BarcodeFormat.AZTEC, BarcodeFormat.PDF_417,
-                    BarcodeFormat.EAN_13, BarcodeFormat.EAN_8, BarcodeFormat.UPC_A, BarcodeFormat.UPC_E,
-                    BarcodeFormat.CODE_128, BarcodeFormat.CODE_39, BarcodeFormat.ITF,
-                ),
+                DecodeHintType.POSSIBLE_FORMATS to CODE_FORMATS,
                 // Slower per frame, but frames are throttled and small or skewed codes are found.
                 DecodeHintType.TRY_HARDER to true,
                 DecodeHintType.ALSO_INVERTED to true,
@@ -111,3 +107,10 @@ class CodeAnalyzer(private val onCode: (ScannedCode, List<Offset>) -> Unit) : Im
         const val INTERVAL_MS = 100L
     }
 }
+
+/** What ZXing looks for, in the camera's frames and in pictures. */
+internal val CODE_FORMATS = listOf(
+    BarcodeFormat.QR_CODE, BarcodeFormat.DATA_MATRIX, BarcodeFormat.AZTEC, BarcodeFormat.PDF_417,
+    BarcodeFormat.EAN_13, BarcodeFormat.EAN_8, BarcodeFormat.UPC_A, BarcodeFormat.UPC_E,
+    BarcodeFormat.CODE_128, BarcodeFormat.CODE_39, BarcodeFormat.ITF,
+)

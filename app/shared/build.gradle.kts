@@ -85,8 +85,8 @@ kotlin {
             implementation(libs.androidx.camera.compose)
             implementation(libs.androidx.browser)
             // QR and barcodes, no Play services, so they serve both flavors: Java ZXing for the camera's
-            // live frames, WeChat's decoder (module :wechat-qr) for whole pictures: it reads the codes
-            // photographed off a screen that every other open decoder gives up on, and gives their corners.
+            // live frames, and for pictures after WeChat's decoder (module :wechat-qr), which reads
+            // harder QR codes but no other kind.
             implementation(libs.zxing.core)
             implementation(projects.wechatQr)
         }

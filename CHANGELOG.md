@@ -6,6 +6,15 @@ A release's notes on GitHub are its section here, under the highlights in `docs/
 
 ## [Unreleased]
 
+### Fixed
+
+- Barcodes and PDF417 in pictures are found again, and so are Data Matrix and Aztec codes around the middle of a picture, as before 1.0.0: its new QR reader knows only QR codes, and nothing looked for the others. The camera was not affected.
+- About names Berkeley SoftFloat, part of the OpenCV built into Seenly, and the APK carries the licence notices.
+
+### Added
+
+- The google flavor tries ML Kit's scanner on a picture when the open readers find no code. It reads on the device; Google Play services download it when it is first needed.
+
 ## [1.0.0] - 2026-11-27
 
 ### Added
