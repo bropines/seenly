@@ -52,13 +52,13 @@ public class SwipeProgress(
 
 /**
  * A row that is deleted by pulling it to the left. Let go past [threshold] of
- * its width and it crumbles into dust that blows off to the left, its right
- * end first; let go short of that and it springs back. The haptics tick as the
+ * its width and the whole row, what the pull uncovered too, crumbles into
+ * dust that blows off to the left, its right end first; let go short of that and it springs back. The haptics tick as the
  * pull crosses the threshold either way. [onDelete] comes once the dust has
  * gone: remove the row then.
  *
  * [background] is what the pull uncovers (a bin on red, say); it is drawn only
- * while the card is off its place and fades out with the dust.
+ * while the card is off its place, and crumbles with it.
  */
 @Composable
 public fun DustSwipeToDelete(
@@ -85,6 +85,17 @@ public fun DustSwipeToDelete(
     Box(
         modifier
             .onSizeChanged { width = it.width }
+            // The whole row, what the pull uncovered included, is what turns to dust.
+            .drawWithContent {
+                val crumbling = dust
+                if (crumbling == null) {
+                    // Recorded every frame, so the dust starts from exactly what was on screen.
+                    layer.record { this@drawWithContent.drawContent() }
+                    drawLayer(layer)
+                } else {
+                    drawDust(crumbling, dissolve.value)
+                }
+            }
             .pointerInput(threshold) {
                 detectHorizontalDragGestures(
                     onDragEnd = {
@@ -121,24 +132,11 @@ public fun DustSwipeToDelete(
                 }
             },
     ) {
-        Box(Modifier.matchParentSize().graphicsLayer { alpha = if (offset.value < -0.5f) 1f - dissolve.value else 0f }) {
+        Box(Modifier.matchParentSize().graphicsLayer { alpha = if (offset.value < -0.5f) 1f else 0f }) {
             val pulled = if (width > 0) -offset.value / (width * threshold) else 0f
             background(SwipeProgress(pulled, armed, dissolve.value))
         }
-        Box(
-            Modifier
-                .offset { IntOffset(offset.value.roundToInt(), 0) }
-                .drawWithContent {
-                    val crumbling = dust
-                    if (crumbling == null) {
-                        // Recorded every frame, so the dust starts from exactly what was on screen.
-                        layer.record { this@drawWithContent.drawContent() }
-                        drawLayer(layer)
-                    } else {
-                        drawDust(crumbling, dissolve.value)
-                    }
-                },
-        ) { content() }
+        Box(Modifier.offset { IntOffset(offset.value.roundToInt(), 0) }) { content() }
     }
 }
 
@@ -155,7 +153,7 @@ internal class Dust(val picture: ImageBitmap, cell: Float, reach: Float) {
                         x = x,
                         y = y,
                         size = IntSize(minOf(step, picture.width - x), minOf(step, picture.height - y)),
-                        // The right end goes first, the way the card was pushed; with some scatter.
+                        // The right end (what the pull uncovered) goes first and the dust blows left; with some scatter.
                         start = (1f - across) * 0.5f + random.nextFloat() * 0.15f,
                         driftX = -(0.35f + random.nextFloat() * 0.65f) * reach,
                         driftY = -(random.nextFloat() * 0.45f + 0.05f) * reach * 0.5f,

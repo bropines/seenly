@@ -64,8 +64,20 @@ fun LensTheme(
         colorScheme = animated(scheme),
         // Standard, not expressive: the expressive springs overshoot and read as slow here.
         motionScheme = MotionScheme.standard(),
-        content = content,
-    )
+    ) {
+        // Presses that show: Material's own ripple is faint on the dark surfaces, about twice that.
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.material3.LocalRippleConfiguration provides androidx.compose.material3.RippleConfiguration(
+                rippleAlpha = androidx.compose.material.ripple.RippleAlpha(
+                    draggedAlpha = 0.2f,
+                    focusedAlpha = 0.16f,
+                    hoveredAlpha = 0.1f,
+                    pressedAlpha = 0.22f,
+                ),
+            ),
+            content = content,
+        )
+    }
 }
 
 /** [target] with its colours eased towards each new value: switching the theme or its colour fades across. */

@@ -77,7 +77,11 @@ class MotionShotsTest : ScreenTest() {
         var deleted = false
         show {
             Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(16.dp)) {
-                DustSwipeToDelete(onDelete = { deleted = true }, modifier = Modifier.testTag("card")) {
+                DustSwipeToDelete(
+                    onDelete = { deleted = true },
+                    modifier = Modifier.testTag("card"),
+                    background = { Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.errorContainer)) },
+                ) {
                     Card(Modifier.fillMaxWidth()) {
                         Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             Box(Modifier.size(64.dp).background(MaterialTheme.colorScheme.primary))

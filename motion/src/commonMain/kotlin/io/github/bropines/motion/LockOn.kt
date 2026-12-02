@@ -23,6 +23,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
@@ -45,7 +47,10 @@ public fun LockOnBrackets(
     snap: FiniteAnimationSpec<Float> = spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMediumLow),
     /** How they follow a moving target; a theme's default spatial spring. */
     glide: FiniteAnimationSpec<Rect> = spring(stiffness = Spring.StiffnessMediumLow),
+    /** A light tick of the haptics as the brackets lock on. */
+    haptic: Boolean = true,
 ) {
+    val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     val rect = remember { Animatable(Rect.Zero, Rect.VectorConverter) }
     val alpha = remember { Animatable(0f) }
@@ -63,8 +68,9 @@ public fun LockOnBrackets(
         if (!locked) {
             locked = true
             rect.snapTo(target)
-            scope.launch { grow.snapTo(1.45f); grow.animateTo(1f, snap) }
-            scope.launch { ping.snapTo(0f); ping.animateTo(1f, tween(650, easing = FastOutSlowInEasing)) }
+            if (haptic) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+            scope.launch { grow.snapTo(1.8f); grow.animateTo(1f, snap) }
+            scope.launch { ping.snapTo(0f); ping.animateTo(1f, tween(800, easing = FastOutSlowInEasing)) }
             scope.launch { alpha.animateTo(1f, tween(120)) }
         } else {
             scope.launch { rect.animateTo(target, glide) }
@@ -93,17 +99,17 @@ public fun LockOnBrackets(
         // The ping: a rounded outline that swells out of the brackets and fades, over a brief glow.
         val p = ping.value
         if (p < 1f) {
-            val spread = 1f + 0.22f * p
+            val spread = 1f + 0.5f * p
             val half = Size(r.width * spread / 2, r.height * spread / 2)
             drawRoundRect(
-                color.copy(alpha = color.alpha * a * 0.7f * (1f - p)),
+                color.copy(alpha = color.alpha * a * 0.9f * (1f - p)),
                 topLeft = Offset(r.center.x - half.width, r.center.y - half.height),
                 size = Size(half.width * 2, half.height * 2),
                 cornerRadius = CornerRadius(arm * 0.6f),
-                style = Stroke(width * 0.7f * (1f - p) + 0.5f),
+                style = Stroke(width * 1.2f * (1f - p) + 0.5f),
             )
             drawRoundRect(
-                color.copy(alpha = color.alpha * a * 0.16f * (1f - p)),
+                color.copy(alpha = color.alpha * a * 0.3f * (1f - p) * (1f - p)),
                 topLeft = Offset(left, top),
                 size = Size(right - left, bottom - top),
                 cornerRadius = CornerRadius(arm * 0.4f),

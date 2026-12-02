@@ -50,6 +50,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.foundation.clickable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.material3.ripple
+import io.github.bropines.motion.pressSquish
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.automirrored.rounded.Notes
@@ -880,8 +888,12 @@ fun ViewerScreen(
             ) {
                 Column {
                     // Darkened towards the panel: the controls over the picture read on a white page too.
+                    // It ends in solid black, the colour behind the panel's round corners, so the
+                    // panel sits on the shade instead of the page showing through around it.
                     Column(
-                        Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.7f))))
+                        Modifier.fillMaxWidth().background(
+                            Brush.verticalGradient(0f to Color.Transparent, 0.45f to Color.Black.copy(alpha = 0.6f), 1f to Color.Black),
+                        )
                             .padding(top = 20.dp)
                             .then(if (compact) Modifier.navigationBarsPadding() else Modifier),
                     ) {
@@ -893,19 +905,19 @@ fun ViewerScreen(
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             // Fold the panel away, or bring it back; the choice is remembered.
-                            FilledTonalIconButton(onClick = { vm.setCompact(!compact) }, modifier = Modifier.size(48.dp)) {
+                            FilledTonalIconButton(onClick = { vm.setCompact(!compact) }, modifier = Modifier.size(48.dp), shapes = IconButtonDefaults.shapes()) {
                                 Icon(
                                     if (compact) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
                                     contentDescription = stringResource(if (compact) Res.string.viewer_panel_expand else Res.string.viewer_panel_collapse),
                                 )
                             }
                             if (chooseArea != null) {
-                                FilledTonalIconButton(onClick = chooseArea, modifier = Modifier.size(48.dp)) {
+                                FilledTonalIconButton(onClick = chooseArea, modifier = Modifier.size(48.dp), shapes = IconButtonDefaults.shapes()) {
                                     Icon(Icons.Rounded.Crop, contentDescription = stringResource(Res.string.viewer_area))
                                 }
                             }
                             // A sideways photo reads badly: turn it upright, a quarter per tap, and it is read again.
-                            FilledTonalIconButton(onClick = ::rotateFront, modifier = Modifier.size(48.dp)) {
+                            FilledTonalIconButton(onClick = ::rotateFront, modifier = Modifier.size(48.dp), shapes = IconButtonDefaults.shapes()) {
                                 Icon(
                                     Icons.AutoMirrored.Rounded.RotateRight,
                                     contentDescription = stringResource(Res.string.viewer_rotate),
@@ -923,7 +935,7 @@ fun ViewerScreen(
                         // Thumb row: the language pair, across the whole width, right above the panel.
                         languageBar(Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 8.dp), true)
                     }
-                    AnimatedVisibility(!compact) { bottomPanel(false) }
+                    AnimatedVisibility(!compact, Modifier.background(Color.Black)) { bottomPanel(false) }
                 }
             }
         }
@@ -1084,9 +1096,15 @@ private fun PeekButton(
     val label = stringResource(if (hidden) Res.string.viewer_show_translation else Res.string.viewer_hide_translation)
     val hint = stringResource(Res.string.viewer_hold_to_peek)
     var held by remember { mutableStateOf(false) }
+    var down by remember { mutableStateOf(false) }
+    val squeeze by animateFloatAsState(
+        if (down) 0.86f else 1f,
+        if (down) MaterialTheme.motionScheme.fastEffectsSpec() else MaterialTheme.motionScheme.fastSpatialSpec(),
+    )
     Box(
         modifier
             .size(size)
+            .graphicsLayer { scaleX = squeeze; scaleY = squeeze }
             .clip(CircleShape)
             .background(
                 when {
@@ -1104,12 +1122,14 @@ private fun PeekButton(
             .pointerInput(Unit) {
                 awaitEachGesture {
                     awaitFirstDown().consume()
+                    down = true
                     var lifted = false
                     val quick = withTimeoutOrNull(PEEK_AFTER_MS) {
                         lifted = waitForUpOrCancellation() != null
                         true
                     }
                     if (quick != null) {
+                        down = false
                         if (lifted) toggle()
                     } else {
                         held = true
@@ -1119,6 +1139,7 @@ private fun PeekButton(
                             waitForUpOrCancellation()
                         } finally {
                             held = false
+                            down = false
                             peek(false)
                         }
                     }
@@ -1373,11 +1394,11 @@ private fun ViewerSidePanel(
             ) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
                     if (onArea != null) {
-                        FilledTonalIconButton(onClick = onArea, modifier = Modifier.size(48.dp)) {
+                        FilledTonalIconButton(onClick = onArea, modifier = Modifier.size(48.dp), shapes = IconButtonDefaults.shapes()) {
                             Icon(Icons.Rounded.Crop, contentDescription = stringResource(Res.string.viewer_area))
                         }
                     }
-                    FilledTonalIconButton(onClick = onRotate, modifier = Modifier.size(48.dp)) {
+                    FilledTonalIconButton(onClick = onRotate, modifier = Modifier.size(48.dp), shapes = IconButtonDefaults.shapes()) {
                         Icon(Icons.AutoMirrored.Rounded.RotateRight, contentDescription = stringResource(Res.string.viewer_rotate))
                     }
                     peek()
@@ -1521,18 +1542,24 @@ private fun AskAiDialog(hasRegion: Boolean, onDismiss: () -> Unit, onAsk: (Strin
 @Composable
 private fun ActionChip(icon: ImageVector, label: String, enabled: Boolean, onClick: () -> Unit, modifier: Modifier) {
     val content = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = if (enabled) 1f else 0.38f)
+    // The whole cell takes the tap; the pill shows it: it squeezes, ripples and widens while held.
+    val press = remember { MutableInteractionSource() }
+    val pressed by press.collectIsPressedAsState()
+    val width by animateDpAsState(if (pressed) 64.dp else 56.dp, MaterialTheme.motionScheme.fastSpatialSpec())
     Column(
         modifier
-            .clip(MaterialTheme.shapes.large)
-            .clickable(enabled = enabled, onClick = onClick)
+            .clickable(interactionSource = press, indication = null, enabled = enabled, onClick = onClick)
             .padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Box(
             Modifier
-                .size(width = 56.dp, height = 36.dp)
-                .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = if (enabled) 1f else 0.5f), MaterialTheme.shapes.extraLarge),
+                .pressSquish(press, pressedScale = 0.9f, release = MaterialTheme.motionScheme.fastSpatialSpec())
+                .size(width = width, height = 36.dp)
+                .clip(MaterialTheme.shapes.extraLarge)
+                .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = if (enabled) 1f else 0.5f))
+                .indication(press, ripple()),
             contentAlignment = Alignment.Center,
         ) { Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(22.dp)) }
         Text(
