@@ -18,6 +18,7 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material.icons.rounded.SwapHoriz
@@ -61,13 +62,11 @@ fun LanguageBar(
 ) {
     val padding = PaddingValues(horizontal = if (compact) 8.dp else 12.dp)
     var picking by remember { mutableStateOf<Side?>(null) }
-    val content = if (onDark) Color.White else MaterialTheme.colorScheme.onSurface
+    // Over a picture nothing is see-through: the page may be white or busy, and the buttons
+    // read on it the way the viewer's round buttons do, solid tonal.
+    val content = if (onDark) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface
     // Two wide, tall buttons that share the row: easy targets for a thumb.
-    val colors = if (onDark) {
-        ButtonDefaults.filledTonalButtonColors(containerColor = Color.White.copy(alpha = 0.16f), contentColor = Color.White)
-    } else {
-        ButtonDefaults.filledTonalButtonColors()
-    }
+    val colors = ButtonDefaults.filledTonalButtonColors()
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
         FilledTonalButton(
             onClick = { picking = Side.Source },
@@ -87,6 +86,14 @@ fun LanguageBar(
         IconButton(
             onClick = { if (source != null) { onSource(actualTarget ?: target); onTarget(source) } },
             enabled = source != null,
+            colors = if (onDark) {
+                IconButtonDefaults.iconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    disabledContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                )
+            } else {
+                IconButtonDefaults.iconButtonColors()
+            },
         ) {
             Icon(
                 if (source != null) Icons.Rounded.SwapHoriz else Icons.AutoMirrored.Rounded.ArrowForward,

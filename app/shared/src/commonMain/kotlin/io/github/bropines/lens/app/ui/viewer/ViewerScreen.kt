@@ -887,13 +887,9 @@ fun ViewerScreen(
                 exit = FastOut + slideOutVertically(tween(120)) { it / 3 },
             ) {
                 Column {
-                    // Darkened towards the panel: the controls over the picture read on a white page too.
-                    // It ends in solid black, the colour behind the panel's round corners, so the
-                    // panel sits on the shade instead of the page showing through around it.
+                    // No shade over the picture: the controls on it carry their own backgrounds.
                     Column(
-                        Modifier.fillMaxWidth().background(
-                            Brush.verticalGradient(0f to Color.Transparent, 0.45f to Color.Black.copy(alpha = 0.6f), 1f to Color.Black),
-                        )
+                        Modifier.fillMaxWidth()
                             .padding(top = 20.dp)
                             .then(if (compact) Modifier.navigationBarsPadding() else Modifier),
                     ) {
@@ -935,7 +931,7 @@ fun ViewerScreen(
                         // Thumb row: the language pair, across the whole width, right above the panel.
                         languageBar(Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 8.dp), true)
                     }
-                    AnimatedVisibility(!compact, Modifier.background(Color.Black)) { bottomPanel(false) }
+                    AnimatedVisibility(!compact) { bottomPanel(false) }
                 }
             }
         }
@@ -1290,7 +1286,8 @@ private fun ViewerBottomPanel(
     val hasTranslation = result?.translation != null
     Surface(
         color = if (side) Color.Transparent else MaterialTheme.colorScheme.surfaceContainer,
-        shape = if (side) RectangleShape else MaterialTheme.shapes.extraLarge.copy(bottomStart = MaterialTheme.shapes.extraSmall.bottomStart, bottomEnd = MaterialTheme.shapes.extraSmall.bottomEnd),
+        // Square at the top: round corners there let the page show through beside them.
+        shape = RectangleShape,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
