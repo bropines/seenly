@@ -102,7 +102,8 @@ class ViewerScreenTest : ScreenTest() {
     @Test
     fun aSinglePicturePulledDownClosesTheViewer() {
         open(listOf(page("menu.jpg", "IMG_0001.jpg")), title = "Camera")
-        val from = middle
+        // Above the middle: offline, the scan's error card stands over it with the controls up.
+        val from = middle.copy(y = middle.y * 0.6f)
         compose.onRoot().performTouchInput {
             down(from)
             repeat(10) {

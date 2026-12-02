@@ -12,6 +12,7 @@ A release's notes on GitHub are its section here, under the highlights in `docs/
 
 ### Added
 
+- The viewer's crop button is there for every picture, the camera's photos too, not only with Only the page in screenshots on: the part framed by hand is what is sent for translation; the setting only decides whether Seenly looks for the page by itself.
 - Motion: a translation washes over the page from the top as it comes in, after the band of light that ran down the page while it was read; a translation of typed text, or of a selection, settles out of a shuffle of its own letters; copy buttons turn into a tick for a moment; a history entry pulled to the left crumbles to dust; pulling a side or corner of the translated part shows a loupe over the finger; the camera's brackets lock on to a code with a ping, follow it smoothly and fade when it goes. They move with the theme's springs.
 - The `motion` module: these pieces as a small Compose Multiplatform library without Material or anything of Seenly, for other apps to take (see `motion/README.md`).
 

@@ -174,12 +174,16 @@ class AreaScreenTest : ScreenTest() {
     }
 
     @Test
-    fun withTheSettingOffThereIsNothingToChoose() {
+    fun withTheSettingOffAPartCanStillBeChosenByHand() {
         val item = page("menu.jpg", "menu.jpg")
         graph.gallery.openItems(listOf(item), "menu.jpg")
         val vm = ViewerViewModel(graph.gallery.current.value!!, graph.scans, graph.settings, graph.gallery)
         show { ViewerScreen(vm, graph.services, graph.translator, onBack = {}, onTranslateText = {}) }
         settle()
-        compose.onNodeWithContentDescription("Part to translate").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Part to translate").performClick()
+        settle(5)
+        compose.onNodeWithText("Translate").assertIsDisplayed()
+        // Nothing is looked for with the setting off: there is no page to go back to finding.
+        compose.onNodeWithText("Find the page").assertDoesNotExist()
     }
 }

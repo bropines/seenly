@@ -51,7 +51,10 @@ interface PageScanner {
     /** The part of [item] to send, as chosen by hand, in the picture as turned; null when the page is looked for. */
     fun area(item: GalleryItem): Region?
 
-    /** Null to look for the page again, [Region.Whole] to send everything. Counts while [AppSettings.onlyPage] is on. */
+    /**
+     * Null to look for the page again (or, with [AppSettings.onlyPage] off, to send everything),
+     * [Region.Whole] to send everything. A part chosen by hand counts whatever the setting.
+     */
     fun setArea(item: GalleryItem, area: Region?)
 
     /**
@@ -162,11 +165,10 @@ class ScanRepository(private val lens: LensClient, private val history: HistoryR
         val original = item.file.readBytes()
         val turns = quarterTurns(rotation)
         val bytes = turned(original, turns)
-        // A scan on the device sends nothing, so there is nothing to leave out.
-        val raster = if (settings.onlyPage && local == null) withContext(Dispatchers.Default) { ImagePreparer.decode(bytes) } else null
+        val cut = cutsOut(chosenArea, settings.onlyPage, onDevice = local != null)
+        val raster = if (cut) withContext(Dispatchers.Default) { ImagePreparer.decode(bytes) } else null
         val area = raster
-            ?.let { pixels -> chosenArea ?: withContext(Dispatchers.Default) { PageFinder.find(pixels) } }
-            ?.takeIf { it != Region.Whole }
+            ?.let { pixels -> areaToSend(chosenArea, settings.onlyPage) { withContext(Dispatchers.Default) { PageFinder.find(pixels) } } }
         val stamp = ScanStamp(scanSpec(settings, device = local != null, area), turns, original.size.toLong(), contentHash(original))
         if (!fresh) {
             history.reuse(item, settings.targetLanguage, stamp)?.let { stored ->
@@ -316,7 +318,7 @@ class ScanRepository(private val lens: LensClient, private val history: HistoryR
     /** The rotation is part of the key: the 0° and 90° scans of a page have different boxes. */
     private fun cacheKey(item: GalleryItem, s: AppSettings, rotation: Int = 0) =
         "${item.key}|${s.targetLanguage}|${s.sourceLanguage}|${s.ocrLanguage}|${s.swapSpec()}|r${quarterTurns(rotation)}" +
-            if (s.onlyPage) "|" + (areas[item.key]?.spec() ?: "page") else ""
+            if (s.onlyPage || item.key in areas) "|" + (areas[item.key]?.spec() ?: "page") else ""
 
     private companion object {
         const val CACHE_SIZE = 200
@@ -356,6 +358,19 @@ fun AppSettings.swapSpec(): String =
     secondLanguage?.takeIf { sourceLanguage == null && !sameLanguage(it, targetLanguage) } ?: "-"
 
 /** A page uploaded for search: the session to search through and the objects Lens found on it. */
+/**
+ * Whether only a part of a picture might be sent: a scan on the device sends nothing, so there
+ * is nothing to leave out; otherwise when a part was chosen by hand, or the page is looked for.
+ */
+internal fun cutsOut(chosen: Region?, onlyPage: Boolean, onDevice: Boolean): Boolean = !onDevice && (chosen != null || onlyPage)
+
+/**
+ * The part of a picture to send, null for all of it: what was chosen by hand, whatever the
+ * setting; else, with [onlyPage] on, the page [find] finds.
+ */
+internal suspend fun areaToSend(chosen: Region?, onlyPage: Boolean, find: suspend () -> Region?): Region? =
+    (chosen ?: if (onlyPage) find() else null)?.takeIf { it != Region.Whole }
+
 class SearchTarget(val session: LensSearchSession, val objects: List<DetectedObject>)
 
 fun AppSettings.toScanOptions() = ScanOptions(

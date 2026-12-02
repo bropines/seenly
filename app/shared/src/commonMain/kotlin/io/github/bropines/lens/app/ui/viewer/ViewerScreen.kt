@@ -572,8 +572,8 @@ fun ViewerScreen(
         vm.rotate(pager.currentPage)
     }
 
-    // Which part of the picture goes out matters only where a part may, and where anything goes out at all.
-    val chooseArea: (() -> Unit)? = if (settings.onlyPage && vm.findsPages && !settings.onDevice.always) {
+    // Which part of the picture goes out, for any picture, wherever anything goes out at all.
+    val chooseArea: (() -> Unit)? = if (!settings.onDevice.always) {
         {
             if (renders[pager.currentPage] != null) {
                 selection.clear()
@@ -991,7 +991,8 @@ fun ViewerScreen(
             AreaEditor(
                 image = shown,
                 initial = chosen ?: (pages[index] as? PageState.Ready)?.area ?: Region.Whole,
-                byHand = chosen != null,
+                // "Find the page" only where the page is looked for at all.
+                byHand = chosen != null && settings.onlyPage && vm.findsPages,
                 onDismiss = { choosingArea = null },
                 onChoose = {
                     choosingArea = null
