@@ -1,5 +1,7 @@
 package io.github.bropines.lens.overlay
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -36,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.toSize
 import io.github.bropines.lens.protocol.ScanResult
+import io.github.bropines.motion.drawWashIn
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -191,6 +194,23 @@ private fun TranslatedImageImpl(
     // belongs to another result or another image: then nothing beats wrong.
     val scene = latestScene?.takeIf { it.source === state && it.imageWidth == image.width && it.imageHeight == image.height }
 
+    // A new translation washes in from the top, the way the scan's band of light ran down the
+    // page, over the one it replaces. A scene laid out again for the same result (another style)
+    // just replaces it.
+    val reveal = remember { Animatable(1f) }
+    var shownScene by remember { mutableStateOf<OverlayScene?>(null) }
+    var behind by remember { mutableStateOf<OverlayScene?>(null) }
+    LaunchedEffect(scene) {
+        val next = scene ?: return@LaunchedEffect
+        val last = shownScene
+        shownScene = next
+        if (last != null && last.source === next.source) return@LaunchedEffect
+        behind = last?.takeIf { it.imageWidth == next.imageWidth && it.imageHeight == next.imageHeight }
+        reveal.snapTo(0f)
+        reveal.animateTo(1f, tween(REVEAL_MS, easing = FastOutSlowInEasing))
+        behind = null
+    }
+
     // Short and without a spring's tail: switching modes should feel immediate.
     val translatedAlpha by animateFloatAsState(if (mode == OverlayMode.Translated) 1f else 0f, tween(MODE_FADE_MS))
     val boxesAlpha by animateFloatAsState(if (mode == OverlayMode.TextBoxes) 1f else 0f, tween(MODE_FADE_MS))
@@ -274,7 +294,17 @@ private fun TranslatedImageImpl(
                 }) {
                     drawImage(image)
                     val bounds = Rect(0f, 0f, image.width.toFloat(), image.height.toFloat())
-                    if (scene != null) withAlpha(translatedAlpha, bounds) { drawOverlayScene(scene) }
+                    if (scene != null) {
+                        val progress = reveal.value
+                        withAlpha(translatedAlpha, bounds) {
+                            if (progress >= 1f) {
+                                drawOverlayScene(scene)
+                            } else {
+                                val replaced = behind
+                                drawWashIn(progress, bounds, behind = replaced?.let { { drawOverlayScene(it) } }) { drawOverlayScene(scene) }
+                            }
+                        }
+                    }
                     if (result != null && boxesAlpha > 0.004f) {
                         // One dp in image pixels: sizes stay constant on screen, whatever the zoom.
                         val dp = 1.dp.toPx() / (zoom * fitScale)
@@ -291,6 +321,9 @@ private fun TranslatedImageImpl(
         layout(size.width, size.height) {}
     }
 }
+
+/** How long a new translation takes to wash over the page. */
+private const val REVEAL_MS = 650
 
 /** Draws [block] at [alpha], through an offscreen layer only while it is actually translucent. */
 private inline fun DrawScope.withAlpha(alpha: Float, bounds: Rect, block: DrawScope.() -> Unit) {

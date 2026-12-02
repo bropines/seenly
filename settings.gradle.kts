@@ -21,6 +21,7 @@ enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 
 include(":lens-protocol")
 include(":lens-overlay")
+include(":motion")
 include(":translators")
 include(":lens-cli")
 include(":wechat-qr")

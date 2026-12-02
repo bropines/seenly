@@ -28,12 +28,12 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.rememberSwipeToDismissBoxState
+import androidx.compose.ui.graphics.graphicsLayer
+import io.github.bropines.motion.DustSwipeToDelete
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -106,7 +106,7 @@ fun HistoryScreen(history: HistoryRepository, onOpen: (HistoryEntry) -> Unit) {
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     items(entries, key = { it.id }) { entry ->
-                        SwipeToDelete(onDelete = { scope.launch { history.delete(entry) } }) {
+                        SwipeToDelete(onDelete = { scope.launch { history.delete(entry) } }, Modifier.animateItem()) {
                             HistoryRow(entry, onClick = { onOpen(entry) })
                         }
                     }
@@ -139,20 +139,30 @@ fun HistoryScreen(history: HistoryRepository, onOpen: (HistoryEntry) -> Unit) {
     }
 }
 
+/** Pulled to the left and let go, the entry crumbles to dust and is deleted. */
 @Composable
-private fun SwipeToDelete(onDelete: () -> Unit, content: @Composable () -> Unit) {
-    val state = rememberSwipeToDismissBoxState()
-    SwipeToDismissBox(
-        state = state,
-        enableDismissFromStartToEnd = false,
-        onDismiss = { if (it == SwipeToDismissBoxValue.EndToStart) onDelete() },
-        backgroundContent = {
+private fun SwipeToDelete(onDelete: () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    DustSwipeToDelete(
+        onDelete = onDelete,
+        modifier = modifier,
+        springBack = MaterialTheme.motionScheme.defaultSpatialSpec(),
+        background = { swipe ->
             Box(
                 Modifier.fillMaxSize().clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.errorContainer).padding(end = 24.dp),
                 contentAlignment = Alignment.CenterEnd,
-            ) { Icon(Icons.Rounded.Delete, contentDescription = stringResource(Res.string.delete), tint = MaterialTheme.colorScheme.onErrorContainer) }
+            ) {
+                // The bin grows with the pull, and a little more once letting go would delete.
+                val grow by animateFloatAsState(if (swipe.armed) 1.18f else 0.75f + 0.25f * swipe.pulled.coerceIn(0f, 1f), MaterialTheme.motionScheme.fastSpatialSpec())
+                Icon(
+                    Icons.Rounded.Delete,
+                    contentDescription = stringResource(Res.string.delete),
+                    tint = MaterialTheme.colorScheme.onErrorContainer,
+                    modifier = Modifier.graphicsLayer { scaleX = grow; scaleY = grow },
+                )
+            }
         },
-    ) { content() }
+        content = content,
+    )
 }
 
 @Composable

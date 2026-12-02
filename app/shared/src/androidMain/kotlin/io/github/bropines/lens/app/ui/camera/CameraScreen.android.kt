@@ -48,6 +48,8 @@ import androidx.camera.viewfinder.core.ImplementationMode
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.toSize
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.offset
@@ -466,7 +468,7 @@ private fun LiveCamera(services: PlatformServices, onCaptured: (PlatformFile) ->
                     )
                 },
             )
-            codeBox?.let { CodeFrame(it) }
+            CodeFrame(codeBox)
             focus?.let { mark -> FocusRing(mark, onFaded = { if (focus?.id == mark.id) focus = null }) }
             }
         }
@@ -684,38 +686,42 @@ private class CodeBox(val corners: List<Offset>, val seenAt: Long)
 private const val CODE_BOX_LINGER_MS = 500L
 
 /**
- * Brackets around a code the analyzer found, the way Lens marks one: the
- * bounding box of ZXing's points, padded, since a QR code's points are the
- * centres of its finder squares and a barcode's two ends of its scan line.
+ * Where the brackets go around a code: the bounding box of ZXing's points,
+ * padded, since a QR code's points are the centres of its finder squares and a
+ * barcode's two ends of its scan line.
  */
-@Composable
-private fun CodeFrame(box: CodeBox) {
-    if (box.corners.isEmpty()) return
-    Canvas(Modifier.fillMaxSize()) {
-        val xs = box.corners.map { it.x * size.width }
-        val ys = box.corners.map { it.y * size.height }
-        var left = xs.min()
-        var right = xs.max()
-        var top = ys.min()
-        var bottom = ys.max()
-        val w = right - left
-        val h = bottom - top
+private fun bracketRect(corners: List<Offset>, size: androidx.compose.ui.geometry.Size, density: androidx.compose.ui.unit.Density): androidx.compose.ui.geometry.Rect {
+    val xs = corners.map { it.x * size.width }
+    val ys = corners.map { it.y * size.height }
+    val w = xs.max() - xs.min()
+    val h = ys.max() - ys.min()
+    with(density) {
         // A 1D code gives a line: give it some height. A QR's finder centres sit inside its edge.
         val padX = max(w * 0.18f, 12.dp.toPx())
         val padY = if (h < w * 0.2f) max(w * 0.25f, 16.dp.toPx()) else max(h * 0.18f, 12.dp.toPx())
-        left -= padX; right += padX; top -= padY; bottom += padY
-        val arm = min(right - left, bottom - top) * 0.25f
-        val stroke = 3.dp.toPx()
-        val c = FocusYellow
-        fun corner(x: Float, y: Float, dx: Float, dy: Float) {
-            drawLine(c, Offset(x, y), Offset(x + dx * arm, y), stroke, cap = StrokeCap.Round)
-            drawLine(c, Offset(x, y), Offset(x, y + dy * arm), stroke, cap = StrokeCap.Round)
-        }
-        corner(left, top, 1f, 1f)
-        corner(right, top, -1f, 1f)
-        corner(left, bottom, 1f, -1f)
-        corner(right, bottom, -1f, -1f)
+        return androidx.compose.ui.geometry.Rect(xs.min() - padX, ys.min() - padY, xs.max() + padX, ys.max() + padY)
     }
+}
+
+/**
+ * Brackets around a code the analyzer found, the way Lens marks one: they lock
+ * on as a code is first seen, glide after it while it moves (sightings come
+ * about 10 times a second) and fade once it is gone.
+ */
+@Composable
+private fun CodeFrame(box: CodeBox?) {
+    var size by remember { mutableStateOf(androidx.compose.ui.geometry.Size.Zero) }
+    val density = LocalDensity.current
+    val target = box?.corners?.takeIf { it.isNotEmpty() && size != androidx.compose.ui.geometry.Size.Zero }
+        ?.let { bracketRect(it, size, density) }
+    val motion = androidx.compose.material3.MaterialTheme.motionScheme
+    io.github.bropines.motion.LockOnBrackets(
+        target = target,
+        color = FocusYellow,
+        modifier = Modifier.fillMaxSize().onSizeChanged { size = it.toSize() },
+        snap = motion.fastSpatialSpec(),
+        glide = motion.defaultSpatialSpec(),
+    )
 }
 
 @Composable

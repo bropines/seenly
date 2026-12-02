@@ -11,7 +11,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ContentCopy
+import io.github.bropines.lens.app.ui.components.CopyIcon
+import io.github.bropines.lens.app.ui.components.ScrambleText
+import io.github.bropines.lens.app.ui.components.rememberCopyFlash
 import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -70,7 +72,7 @@ fun QuickTranslateSheet(
                 Quick.Loading -> LinearWavyProgressIndicator(Modifier.fillMaxWidth())
                 is Quick.Failed -> Text(s.message ?: stringResource(Res.string.error_translation), color = MaterialTheme.colorScheme.error)
                 is Quick.Done -> {
-                    SelectionContainer { Text(s.translation.text, style = MaterialTheme.typography.titleLarge) }
+                    SelectionContainer { ScrambleText(s.translation.text, style = MaterialTheme.typography.titleLarge) }
                     s.translation.usefulTargetRomanisation(target)?.let {
                         Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -85,8 +87,9 @@ fun QuickTranslateSheet(
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 8.dp)) {
                 val translated = (state as? Quick.Done)?.translation?.text
-                FilledTonalButton(onClick = { translated?.let(services::copyText) }, enabled = translated != null) {
-                    Icon(Icons.Rounded.ContentCopy, null, Modifier.padding(end = 6.dp))
+                val copy = rememberCopyFlash()
+                FilledTonalButton(onClick = { translated?.let { services.copyText(it); copy.flash() } }, enabled = translated != null) {
+                    CopyIcon(copy.on, null, Modifier.padding(end = 6.dp))
                     Text(stringResource(Res.string.copy))
                 }
                 OutlinedButton(onClick = onOpenFull) {

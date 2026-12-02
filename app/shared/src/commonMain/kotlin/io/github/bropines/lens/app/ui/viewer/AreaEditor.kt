@@ -1,6 +1,10 @@
 package io.github.bropines.lens.app.ui.viewer
 
 import androidx.compose.foundation.Canvas
+import io.github.bropines.motion.LoupeStyle
+import io.github.bropines.motion.drawLoupe
+import io.github.bropines.motion.loupeCenter
+import io.github.bropines.motion.rememberLoupeAppearance
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -98,6 +102,52 @@ private fun DrawScope.drawArea(picture: Rect, frame: Rect, dim: Float, line: Col
     drawRect(line, frame.topLeft, frame.size, style = Stroke(2.dp.toPx()))
 }
 
+/** How much the loupe magnifies. */
+private const val LOUPE_ZOOM = 2.6f
+
+/**
+ * The loupe over the editor, magnifying the point of [frame] that [grip]
+ * moves: a corner, or where the finger is along a side.
+ */
+private fun DrawScope.drawAreaLoupe(
+    image: ImageBitmap,
+    picture: Rect,
+    frame: Rect,
+    grip: Grip,
+    touch: Offset,
+    shown: Float,
+    accent: Color,
+) {
+    val focus = Offset(
+        when {
+            grip.left && !grip.right -> frame.left
+            grip.right && !grip.left -> frame.right
+            else -> touch.x.coerceIn(frame.left, frame.right)
+        },
+        when {
+            grip.top && !grip.bottom -> frame.top
+            grip.bottom && !grip.top -> frame.bottom
+            else -> touch.y.coerceIn(frame.top, frame.bottom)
+        },
+    )
+    val style = LoupeStyle(zoom = LOUPE_ZOOM, accent = accent)
+    val center = loupeCenter(touch, size, style.radius.toPx(), gap = 64.dp.toPx())
+    drawLoupe(center, focus, shown, style) {
+        drawImage(
+            image,
+            dstOffset = IntOffset(picture.left.toInt(), picture.top.toInt()),
+            dstSize = IntSize(picture.width.toInt(), picture.height.toInt()),
+        )
+        // The same dimming and edge as outside, thin at this zoom.
+        val shade = Color.Black.copy(alpha = 0.6f)
+        drawRect(shade, picture.topLeft, Size(picture.width, frame.top - picture.top))
+        drawRect(shade, Offset(picture.left, frame.bottom), Size(picture.width, picture.bottom - frame.bottom))
+        drawRect(shade, Offset(picture.left, frame.top), Size(frame.left - picture.left, frame.height))
+        drawRect(shade, Offset(frame.right, frame.top), Size(picture.right - frame.right, frame.height))
+        drawRect(accent, frame.topLeft, frame.size, style = Stroke(1.5.dp.toPx() / LOUPE_ZOOM))
+    }
+}
+
 /** Over a page of which only [area] was read: what was left out is darkened. */
 @Composable
 internal fun AreaFrame(area: Region, picture: Rect) {
@@ -135,6 +185,12 @@ internal fun AreaEditorContent(
 ) {
     var area by remember { mutableStateOf(initial) }
     var size by remember { mutableStateOf(IntSize.Zero) }
+    // While a side or corner is pulled: the finger, what it holds, and the loupe showing what lies under it.
+    var touch by remember { mutableStateOf(Offset.Zero) }
+    var pulling by remember { mutableStateOf<Grip?>(null) }
+    // The last edge pulled, for the loupe to keep showing as it goes.
+    var lastPull by remember { mutableStateOf<Grip?>(null) }
+    val loupe = rememberLoupeAppearance(pulling != null, enter = MaterialTheme.motionScheme.fastSpatialSpec())
     val picture = remember(size, image) { fitRect(image.width, image.height, size) }
     val accent = MaterialTheme.colorScheme.primary
     val label = stringResource(Res.string.viewer_area)
@@ -159,11 +215,18 @@ internal fun AreaEditorContent(
                     .pointerInput(picture) {
                         var grip: Grip? = null
                         detectDragGestures(
-                            onDragStart = { at -> grip = gripAt(area.on(picture), at, reach = 32.dp.toPx()) },
-                            onDragEnd = { grip = null },
-                            onDragCancel = { grip = null },
+                            onDragStart = { at ->
+                                grip = gripAt(area.on(picture), at, reach = 32.dp.toPx())
+                                touch = at
+                                // Moving the whole frame needs no closer look; pulling an edge does.
+                                pulling = grip?.takeIf { !(it.left && it.right) }
+                                pulling?.let { lastPull = it }
+                            },
+                            onDragEnd = { grip = null; pulling = null },
+                            onDragCancel = { grip = null; pulling = null },
                         ) { change, by ->
                             val held = grip
+                            touch = change.position
                             if (held != null && !picture.isEmpty) {
                                 change.consume()
                                 area = area.dragged(held, Offset(by.x / picture.width, by.y / picture.height))
@@ -183,6 +246,9 @@ internal fun AreaEditorContent(
                     drawCircle(Color.White, radius = 10.dp.toPx(), center = corner)
                     drawCircle(accent, radius = 7.dp.toPx(), center = corner)
                 }
+                val shown = loupe.value
+                val held = pulling ?: lastPull
+                if (shown > 0.01f && held != null) drawAreaLoupe(image, picture, frame, held, touch, shown, accent)
             }
         }
         FlowRow(

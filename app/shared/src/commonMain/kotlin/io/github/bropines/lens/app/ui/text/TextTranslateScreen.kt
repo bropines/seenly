@@ -20,7 +20,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Clear
-import androidx.compose.material.icons.rounded.ContentCopy
+import io.github.bropines.lens.app.ui.components.CopyIcon
+import io.github.bropines.lens.app.ui.components.ScrambleText
+import io.github.bropines.lens.app.ui.components.rememberCopyFlash
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -102,7 +104,7 @@ fun TextTranslateScreen(vm: TextTranslateViewModel, services: PlatformServices, 
                     shape = MaterialTheme.shapes.extraLarge,
                 ) {
                     Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SelectionContainer { Text(result.text, style = MaterialTheme.typography.headlineSmall) }
+                        SelectionContainer { ScrambleText(result.text, style = MaterialTheme.typography.headlineSmall) }
                         result.usefulTargetRomanisation(state.swappedTo ?: state.target)?.let {
                             Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f))
                         }
@@ -115,7 +117,8 @@ fun TextTranslateScreen(vm: TextTranslateViewModel, services: PlatformServices, 
                                 color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f),
                                 modifier = Modifier.weight(1f),
                             )
-                            IconButton(onClick = { services.copyText(result.text) }) { Icon(Icons.Rounded.ContentCopy, stringResource(Res.string.copy)) }
+                            val copy = rememberCopyFlash()
+                            IconButton(onClick = { services.copyText(result.text); copy.flash() }) { CopyIcon(copy.on, stringResource(Res.string.copy)) }
                             IconButton(onClick = { services.shareText(result.text) }) { Icon(Icons.Rounded.Share, stringResource(Res.string.share)) }
                         }
                     }

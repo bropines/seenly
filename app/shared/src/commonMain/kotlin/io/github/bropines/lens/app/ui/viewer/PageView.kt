@@ -62,6 +62,7 @@ import io.github.bropines.lens.overlay.TranslatedImage
 import io.github.bropines.lens.overlay.ZoomState
 import io.github.bropines.lens.overlay.rememberOverlayState
 import io.github.bropines.lens.overlay.rememberZoomState
+import io.github.bropines.motion.ScanSweep
 
 /** What a page has ready for export: the shown bitmap and its decoded overlay. */
 class PageRender(val bitmap: ImageBitmap, val overlay: OverlayState?)
@@ -252,49 +253,13 @@ fun PageView(
                 ready != null -> fitRect(ready.bitmap.width, ready.bitmap.height, page)
                 else -> fitRect(stand!!.width, stand.height, page)
             }
-            ScanSweep(area)
+            ScanSweep(area, MaterialTheme.colorScheme.primary, Modifier.fillMaxSize())
         }
     }
 }
 
 private val Skeleton = Color(0xFF1C1C1E)
 private val SkeletonLight = Color(0xFF3A3A3F)
-
-/**
- * A band of light running down [area] while the page is being read: the
- * picture is there, the text on it is on its way.
- */
-@Composable
-private fun ScanSweep(area: Rect) {
-    val phase by rememberInfiniteTransition(label = "scan").animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(1500, easing = LinearEasing), RepeatMode.Restart),
-        label = "scan",
-    )
-    val tint = MaterialTheme.colorScheme.primary
-    Box(
-        Modifier.fillMaxSize().drawBehind {
-            if (area.isEmpty) return@drawBehind
-            val band = area.height * 0.22f
-            val top = area.top - band + (area.height + band) * phase
-            val from = top.coerceAtLeast(area.top)
-            val until = (top + band).coerceAtMost(area.bottom)
-            if (until <= from) return@drawBehind
-            drawRect(
-                Brush.verticalGradient(
-                    0f to Color.Transparent,
-                    0.85f to tint.copy(alpha = 0.28f),
-                    1f to Color.White.copy(alpha = 0.5f),
-                    startY = top,
-                    endY = top + band,
-                ),
-                topLeft = Offset(area.left, from),
-                size = Size(area.width, until - from),
-            )
-        },
-    )
-}
 
 @Composable
 private fun Centered(onTap: () -> Unit, content: @Composable () -> Unit) {

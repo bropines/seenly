@@ -42,6 +42,7 @@ kotlin {
         commonMain.dependencies {
             implementation(projects.lensProtocol)
             implementation(projects.lensOverlay)
+            implementation(projects.motion)
             implementation(projects.translators)
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)

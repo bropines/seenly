@@ -12,7 +12,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ContentCopy
+import io.github.bropines.lens.app.ui.components.CopyIcon
+import io.github.bropines.lens.app.ui.components.rememberCopyFlash
 import androidx.compose.material.icons.rounded.GTranslate
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
@@ -61,13 +62,15 @@ fun ParagraphSheet(
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                 val compact = PaddingValues(horizontal = 10.dp)
-                FilledTonalButton(onClick = { services.copyText(paragraph.readableText()) }, contentPadding = compact, modifier = Modifier.weight(1f)) {
-                    Icon(Icons.Rounded.ContentCopy, null, Modifier.padding(end = 6.dp))
+                val copyOriginal = rememberCopyFlash()
+                FilledTonalButton(onClick = { services.copyText(paragraph.readableText()); copyOriginal.flash() }, contentPadding = compact, modifier = Modifier.weight(1f)) {
+                    CopyIcon(copyOriginal.on, null, Modifier.padding(end = 6.dp))
                     Text(stringResource(Res.string.original), maxLines = 1)
                 }
                 if (translation != null) {
-                    FilledTonalButton(onClick = { services.copyText(translation.text) }, contentPadding = compact, modifier = Modifier.weight(1f)) {
-                        Icon(Icons.Rounded.ContentCopy, null, Modifier.padding(end = 6.dp))
+                    val copyTranslation = rememberCopyFlash()
+                    FilledTonalButton(onClick = { services.copyText(translation.text); copyTranslation.flash() }, contentPadding = compact, modifier = Modifier.weight(1f)) {
+                        CopyIcon(copyTranslation.on, null, Modifier.padding(end = 6.dp))
                         Text(stringResource(Res.string.translation), maxLines = 1)
                     }
                 }

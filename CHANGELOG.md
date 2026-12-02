@@ -6,6 +6,15 @@ A release's notes on GitHub are its section here, under the highlights in `docs/
 
 ## [Unreleased]
 
+### Fixed
+
+- The status bar's icons no longer turn dark over the dark theme while the phone's own theme is light, after the screen-capture consent or another window over the app.
+
+### Added
+
+- Motion: a translation washes over the page from the top as it comes in, after the band of light that ran down the page while it was read; a translation of typed text, or of a selection, settles out of a shuffle of its own letters; copy buttons turn into a tick for a moment; a history entry pulled to the left crumbles to dust; pulling a side or corner of the translated part shows a loupe over the finger; the camera's brackets lock on to a code with a ping, follow it smoothly and fade when it goes. They move with the theme's springs.
+- The `motion` module: these pieces as a small Compose Multiplatform library without Material or anything of Seenly, for other apps to take (see `motion/README.md`).
+
 ## [1.0.1] - 2026-12-01
 
 ### Fixed

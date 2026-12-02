@@ -8,7 +8,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.ContentCopy
+import io.github.bropines.lens.app.ui.components.CopyIcon
+import io.github.bropines.lens.app.ui.components.rememberCopyFlash
 import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
@@ -75,8 +76,9 @@ internal fun CodeCard(code: ScannedCode, services: PlatformServices, onDismiss: 
                     }
                 }
                 val wifiPassword = code.wifi?.second
-                FilledTonalButton(onClick = { services.copyText(wifiPassword ?: code.text) }, modifier = Modifier.weight(1f)) {
-                    Icon(Icons.Rounded.ContentCopy, null, Modifier.padding(end = 6.dp))
+                val copy = rememberCopyFlash()
+                FilledTonalButton(onClick = { services.copyText(wifiPassword ?: code.text); copy.flash() }, modifier = Modifier.weight(1f)) {
+                    CopyIcon(copy.on, null, Modifier.padding(end = 6.dp))
                     Text(stringResource(if (wifiPassword != null) Res.string.camera_password else Res.string.copy), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
