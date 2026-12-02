@@ -45,22 +45,45 @@ actual fun PlatformSystemBars(dark: Boolean) {
     val configuration = androidx.compose.ui.platform.LocalConfiguration.current
     // Read so that a refresh() recomposes this and sets the bars again.
     @Suppress("UNUSED_VARIABLE") val refreshes = SystemBarsOverride.refreshes
-    androidx.compose.runtime.SideEffect {
-        val window = (view.context as? android.app.Activity)?.window ?: return@SideEffect
-        androidx.core.view.WindowCompat.getInsetsController(window, view).apply {
-            // Always set: enableEdgeToEdge() sets them by the system's dark mode through the platform
-            // controller, and reading them back through this one can tell the wrong story.
-            isAppearanceLightStatusBars = light
-            isAppearanceLightNavigationBars = light
-        }
-    }
+    val current = androidx.compose.runtime.rememberUpdatedState(light)
+    androidx.compose.runtime.SideEffect { setBarIcons(view, light) }
     androidx.compose.runtime.LaunchedEffect(configuration) {
         // The reset can come after this frame; once more a moment later.
         kotlinx.coroutines.delay(100)
-        val window = (view.context as? android.app.Activity)?.window ?: return@LaunchedEffect
-        androidx.core.view.WindowCompat.getInsetsController(window, view).apply {
-            isAppearanceLightStatusBars = light
-            isAppearanceLightNavigationBars = light
+        setBarIcons(view, current.value)
+    }
+    // Something outside the app can put the icons back to the system's dark mode while the app's
+    // theme differs: seen after the screen-capture consent over the app. Set them again whenever
+    // the app comes back to the front or its window gets the focus back.
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    androidx.compose.runtime.DisposableEffect(lifecycle, view) {
+        val handler = android.os.Handler(android.os.Looper.getMainLooper())
+        val again = Runnable { setBarIcons(view, current.value) }
+        fun reassert() {
+            setBarIcons(view, current.value)
+            handler.removeCallbacks(again)
+            handler.postDelayed(again, 150)
         }
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) reassert()
+        }
+        val focus = android.view.ViewTreeObserver.OnWindowFocusChangeListener { focused -> if (focused) reassert() }
+        lifecycle.addObserver(observer)
+        view.viewTreeObserver.addOnWindowFocusChangeListener(focus)
+        onDispose {
+            handler.removeCallbacks(again)
+            lifecycle.removeObserver(observer)
+            if (view.viewTreeObserver.isAlive) view.viewTreeObserver.removeOnWindowFocusChangeListener(focus)
+        }
+    }
+}
+
+private fun setBarIcons(view: android.view.View, light: Boolean) {
+    val window = (view.context as? android.app.Activity)?.window ?: return
+    androidx.core.view.WindowCompat.getInsetsController(window, view).apply {
+        // Always set: enableEdgeToEdge() sets them by the system's dark mode through the platform
+        // controller, and reading them back through this one can tell the wrong story.
+        isAppearanceLightStatusBars = light
+        isAppearanceLightNavigationBars = light
     }
 }
