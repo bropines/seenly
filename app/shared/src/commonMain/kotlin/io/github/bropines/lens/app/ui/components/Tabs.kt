@@ -63,19 +63,22 @@ fun <T> ChoiceTabs(
     modifier: Modifier = Modifier,
     icons: List<ImageVector?>? = null,
     height: Dp = 40.dp,
+    /** For the track alone, not [trailing]: dimming it, say. */
+    trackModifier: Modifier = Modifier,
     trailing: @Composable RowScope.() -> Unit = {},
     onSelect: (T) -> Unit,
 ) {
-    val index = options.indexOfFirst { it.first == selected }.coerceAtLeast(0)
+    // A value not among the options (another mode is on) leaves the track without a pill.
+    val index = options.indexOfFirst { it.first == selected }
     val items = options.mapIndexed { i, (_, title) -> TabItem(title, icons?.getOrNull(i)) }
     val tap = rememberTap()
     val pick: (Int) -> Unit = { i -> if (i != index) tap(); onSelect(options[i].first) }
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         val fits = items.size <= 4 && items.all { it.title.length <= 12 }
         if (fits) {
-            SlidingTabs(items, index, pick, Modifier.weight(1f), height)
+            SlidingTabs(items, index, pick, Modifier.weight(1f).then(trackModifier), height)
         } else {
-            ScrollingTabs(items, index, pick, Modifier.weight(1f), height)
+            ScrollingTabs(items, index, pick, Modifier.weight(1f).then(trackModifier), height)
         }
         trailing()
     }
@@ -93,15 +96,17 @@ fun SlidingTabs(items: List<TabItem>, selectedIndex: Int, onSelect: (Int) -> Uni
     ) {
         val itemWidth = maxWidth / count
         val offset by animateDpAsState(itemWidth * selectedIndex.coerceIn(0, count - 1), MaterialTheme.motionScheme.fastSpatialSpec())
-        Box(
-            Modifier
-                .offset(x = offset)
-                .width(itemWidth)
-                .fillMaxHeight()
-                .padding(2.dp)
-                .clip(MaterialTheme.shapes.medium)
-                .background(MaterialTheme.colorScheme.primaryContainer),
-        )
+        if (selectedIndex >= 0) {
+            Box(
+                Modifier
+                    .offset(x = offset)
+                    .width(itemWidth)
+                    .fillMaxHeight()
+                    .padding(2.dp)
+                    .clip(MaterialTheme.shapes.medium)
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+            )
+        }
         Row(Modifier.fillMaxSize()) {
             items.forEachIndexed { index, item ->
                 val selected = index == selectedIndex

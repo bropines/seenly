@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package io.github.bropines.lens.app.ui.text
 
 import androidx.compose.animation.AnimatedVisibility
@@ -40,6 +42,13 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.ToggleButton
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.height
+import androidx.compose.material.icons.automirrored.rounded.CompareArrows
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -206,17 +215,45 @@ private fun EngineChoice(vm: TextTranslateViewModel, state: TextTranslateState) 
     if (engines.isEmpty()) return
     val options = buildList {
         add(AUTO to stringResource(Res.string.auto))
-        if (engines.size > 1) add(COMPARE to stringResource(Res.string.text_compare))
         engines.forEach { add(it.id to it.name) }
     }
-    val selected = if (state.compare) COMPARE else state.engine ?: AUTO
-    // The TailSocks track whatever the experiment says: engines are a short, often scrolling list.
-    ChoiceTabs(options, selected, height = 38.dp) { id ->
+    // Comparing is another way of working, not one more engine: a button of its own beside the
+    // engines. While it is on, the engines are dimmed; picking one turns it off.
+    val trackAlpha by animateFloatAsState(if (state.compare) 0.45f else 1f)
+    val tap = rememberTap()
+    ChoiceTabs(
+        options,
+        if (state.compare) COMPARE else state.engine ?: AUTO,
+        modifier = Modifier,
+        height = 38.dp,
+        trackModifier = Modifier.graphicsLayer { alpha = trackAlpha },
+        trailing = {
+            if (engines.size > 1) {
+                ToggleButton(
+                    checked = state.compare,
+                    onCheckedChange = { on -> tap(); if (on) vm.setCompare() else vm.setEngine(null) },
+                    contentPadding = PaddingValues(horizontal = 12.dp),
+                    modifier = Modifier.height(38.dp),
+                ) {
+                    Icon(Icons.AutoMirrored.Rounded.CompareArrows, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(Res.string.text_compare), maxLines = 1)
+                }
+            }
+        },
+    ) { id ->
         when (id) {
             AUTO -> vm.setEngine(null)
-            COMPARE -> vm.setCompare()
             else -> vm.setEngine(id)
         }
+    }
+    if (state.compare) {
+        Text(
+            stringResource(Res.string.text_compare_on, engines.size),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(horizontal = 4.dp),
+        )
     }
 }
 

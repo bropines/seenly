@@ -195,6 +195,7 @@
     <string name="text_others_failed">%1$s · the others didn’t answer</string>
     <string name="text_more_variants">More options: %1$s</string>
     <string name="text_compare">Compare</string>
+    <string name="text_compare_on">Comparing all %1$d engines</string>
     <string name="text_paste">Paste</string>
     <string name="text_reverse">Translate back</string>
     <string name="text_alternatives">Other wordings</string>

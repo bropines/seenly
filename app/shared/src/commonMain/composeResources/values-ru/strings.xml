@@ -200,6 +200,7 @@
     <string name="text_others_failed">%1$s · другие не ответили</string>
     <string name="text_more_variants">Ещё варианты: %1$s</string>
     <string name="text_compare">Сравнить</string>
+    <string name="text_compare_on">Сравнение всех сервисов: %1$d</string>
     <string name="text_paste">Вставить</string>
     <string name="text_reverse">Перевести обратно</string>
     <string name="text_alternatives">Другие варианты</string>
