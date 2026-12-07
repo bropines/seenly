@@ -54,6 +54,12 @@ data class AppSettings(
     val viewerCompact: Boolean = false,
     /** What the viewer shows over a new camera shot: the mode last chosen for one. */
     val cameraMode: ViewMode = ViewMode.Translate,
+    /** A mode every shot and picked picture opens in, over [cameraMode]; null: the last one chosen. */
+    val startMode: ViewMode? = null,
+    /** A picture opened in search mode from the app itself goes to the results at once, not just the dots. */
+    val searchAtOnce: Boolean = false,
+    /** A short buzz on presses and snaps. */
+    val haptics: Boolean = true,
     /**
      * With the source on auto, text found to be in [targetLanguage] already is
      * translated into this language instead; null turns that off.
@@ -78,7 +84,10 @@ data class AppSettings(
     val onDevice: OnDevicePrefs = OnDevicePrefs(),
     val account: AccountPrefs = AccountPrefs(),
     val proxy: ProxyPrefs = ProxyPrefs(),
-)
+) {
+    /** The mode a shot or a picked picture opens in. */
+    val openMode: ViewMode get() = startMode ?: cameraMode
+}
 
 const val DEFAULT_SECOND_LANGUAGE = "en"
 
@@ -261,6 +270,9 @@ class SettingsRepository(services: PlatformServices) {
             p[ONLY_PAGE] = next.onlyPage
             p[VIEWER_COMPACT] = next.viewerCompact
             p[CAMERA_MODE] = next.cameraMode.name
+            p[START_MODE] = next.startMode?.name.orEmpty()
+            p[SEARCH_AT_ONCE] = next.searchAtOnce
+            p[HAPTICS] = next.haptics
             // Empty is "off", set on purpose; no key at all is the default.
             p[SECOND_LANGUAGE] = next.secondLanguage.orEmpty()
             p[SHARE_TARGETS] = ViewMode.entries.filter { it in next.shareTargets }.joinToString(",") { it.name }
@@ -356,6 +368,9 @@ class SettingsRepository(services: PlatformServices) {
         onlyPage = this[ONLY_PAGE] ?: false,
         viewerCompact = this[VIEWER_COMPACT] ?: false,
         cameraMode = this[CAMERA_MODE].toEnum(ViewMode.Translate),
+        startMode = ViewMode.entries.firstOrNull { it.name == this[START_MODE] },
+        searchAtOnce = this[SEARCH_AT_ONCE] ?: false,
+        haptics = this[HAPTICS] ?: true,
         secondLanguage = (this[SECOND_LANGUAGE] ?: DEFAULT_SECOND_LANGUAGE).ifEmpty { null },
         shareTargets = this[SHARE_TARGETS]?.split(',')?.mapNotNull { name -> ViewMode.entries.firstOrNull { it.name == name } }?.toSet()
             ?: ViewMode.entries.toSet(),
@@ -414,6 +429,9 @@ class SettingsRepository(services: PlatformServices) {
         val ONLY_PAGE = booleanPreferencesKey("only_page")
         val VIEWER_COMPACT = booleanPreferencesKey("viewer_compact")
         val CAMERA_MODE = stringPreferencesKey("camera_view_mode")
+        val START_MODE = stringPreferencesKey("start_view_mode")
+        val SEARCH_AT_ONCE = booleanPreferencesKey("search_at_once")
+        val HAPTICS = booleanPreferencesKey("haptics")
         val SECOND_LANGUAGE = stringPreferencesKey("second_language")
         val SHARE_TARGETS = stringPreferencesKey("share_targets")
         val SCREEN_AUTO_START = booleanPreferencesKey("screen_translate_on_start")

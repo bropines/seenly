@@ -512,6 +512,14 @@
     <string name="only_page">Only the page in screenshots</string>
     <string name="only_page_desc">When you open a screenshot of a reader, Seenly looks for the page and sends only that for translation, without the status bar and the reader's bars. This needs a dark background in the reader. On a light one, or when the page's edges are not clear, the whole picture is sent. The frame can be changed in the viewer. Not for visual search, the camera or the screen translator.</string>
     <string name="search_google_app_desc">Visual search opens Google Lens in the Google app with the picture, or the part you circled or tapped, instead of Seenly's own search. A picture Lens may not take is converted first. Ask AI stays in Seenly.</string>
+    <string name="start_mode">Open pictures in</string>
+    <string name="start_mode_last">Last used</string>
+    <string name="start_mode_last_desc">A shot or a picked picture opens in the mode you chose last.</string>
+    <string name="start_mode_fixed_desc">A shot or a picked picture always opens in this mode, whatever you chose last time.</string>
+    <string name="search_at_once">Open search results at once</string>
+    <string name="search_at_once_desc">A picture opened in search mode goes straight to the results. Off: only the dots on what Lens found; tap one, or Search, to open the results. A picture shared to “Search” opens them either way.</string>
+    <string name="haptics">Vibration</string>
+    <string name="haptics_desc">A short buzz on presses, snaps and swipes</string>
     <string name="account_email">Account address</string>
     <string name="account_email_none">Not found yet: needed to sign Lens requests</string>
     <string name="account_email_hint">Lens signs requests with the account’s address, as Chrome does. Seenly asks Google for it after you connect; type it here if that did not work.</string>

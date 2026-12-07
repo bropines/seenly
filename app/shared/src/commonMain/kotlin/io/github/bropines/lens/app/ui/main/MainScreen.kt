@@ -100,7 +100,7 @@ fun MainScreen(
     val pickImages = rememberFilePickerLauncher(type = FileKitType.Image, mode = FileKitMode.Multiple()) { files ->
         if (!files.isNullOrEmpty()) {
             // The camera button's shortcut: the camera's remembered mode applies.
-            graph.gallery.openFiles(files, mode = settings.cameraMode, origin = GalleryOrigin.Camera)
+            graph.gallery.openFiles(files, mode = settings.openMode, origin = GalleryOrigin.Camera)
             onOpenViewer()
         }
     }

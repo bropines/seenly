@@ -44,6 +44,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import io.github.bropines.lens.app.data.GalleryItem
 import io.github.bropines.lens.app.data.GalleryOrigin
 import io.github.bropines.lens.app.data.ViewMode
@@ -109,6 +112,15 @@ private fun cameraBackGesture(): ContentTransform =
     (EnterTransition.None togetherWith
         (scaleOut(tween(400, easing = LinearEasing), targetScale = 0.8f) + fadeOut(tween(400, easing = { t -> t * t * t }))))
         .apply { targetContentZIndex = -1f }
+
+private fun popOut(easing: androidx.compose.animation.core.Easing): ContentTransform =
+    ((fadeIn(tween(300), initialAlpha = 0.85f) + scaleIn(tween(300, easing = easing), initialScale = 0.97f)) togetherWith
+        (slideOutHorizontally(tween(300, easing = easing)) { it / 3 } + fadeOut(tween(300, easing = { t -> t * t }))))
+        .apply { targetContentZIndex = -1f }
+
+private object NoHaptics : HapticFeedback {
+    override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) = Unit
+}
 
 /** The back stack as names ("Camera", "Settings:Network"), which a saved instance state can hold. */
 private val BackStackSaver = listSaver<SnapshotStateList<Route>, String>(
@@ -180,7 +192,10 @@ fun LensApp(graph: AppGraph, incoming: Flow<Incoming> = emptyFlow()) {
         UpdateDialog(graph.updates)
         WhatsNewDialog(graph.updates, graph.services)
         AccountRefusedDialog(graph.account, onOpen = { if (backStack.lastOrNull() != Route.Account) backStack.add(Route.Account) })
-        CompositionLocalProvider(LocalHeroRegistry provides heroes) {
+        // With haptics off, every buzz in the app, the motion pieces' too, goes nowhere.
+        val haptics = LocalHapticFeedback.current
+        val appHaptics = remember(haptics, settings.haptics) { if (settings.haptics) haptics else NoHaptics }
+        CompositionLocalProvider(LocalHeroRegistry provides heroes, LocalHapticFeedback provides appHaptics) {
         Box(Modifier.fillMaxSize()) {
         NavDisplay(
             backStack = backStack,
@@ -196,10 +211,11 @@ fun LensApp(graph: AppGraph, incoming: Flow<Incoming> = emptyFlow()) {
                 (slideInHorizontally(tween(220, easing = FastOutSlowInEasing)) { it / 5 } + fadeIn(tween(160))) togetherWith
                     fadeOut(tween(110))
             },
-            popTransitionSpec = {
-                fadeIn(tween(160)) togetherWith
-                    (slideOutHorizontally(tween(200, easing = FastOutSlowInEasing)) { it / 5 } + fadeOut(tween(140)))
-            },
+            // Back: the leaving page stays on top and slides off as it fades, all the way, over the
+            // page beneath that is already there; no blink to an empty frame at the end.
+            popTransitionSpec = { popOut(FastOutSlowInEasing) },
+            // Following a back swipe: the same, at the finger's pace.
+            predictivePopTransitionSpec = { _ -> popOut(LinearEasing) },
             entryProvider = entryProvider {
                 entry<Route.Main> {
                     MainScreen(
@@ -250,7 +266,7 @@ fun LensApp(graph: AppGraph, incoming: Flow<Incoming> = emptyFlow()) {
                     val pick = rememberFilePickerLauncher(type = FileKitType.Image, mode = FileKitMode.Multiple()) { files ->
                         if (!files.isNullOrEmpty()) {
                             // Picked from the camera screen, they are the camera's: its remembered mode applies.
-                            graph.gallery.openFiles(files, mode = settings.cameraMode, origin = GalleryOrigin.Camera)
+                            graph.gallery.openFiles(files, mode = settings.openMode, origin = GalleryOrigin.Camera)
                             pop()
                         }
                     }
@@ -258,7 +274,7 @@ fun LensApp(graph: AppGraph, incoming: Flow<Incoming> = emptyFlow()) {
                     CameraScreen(
                         services = graph.services,
                         onCaptured = { file ->
-                            graph.gallery.openItems(listOf(GalleryItem(file, snapshot)), snapshot, origin = GalleryOrigin.Camera, mode = settings.cameraMode)
+                            graph.gallery.openItems(listOf(GalleryItem(file, snapshot)), snapshot, origin = GalleryOrigin.Camera, mode = settings.openMode)
                             // The camera goes as the photo opens: back from the photo goes home, like Lens.
                             pop()
                         },

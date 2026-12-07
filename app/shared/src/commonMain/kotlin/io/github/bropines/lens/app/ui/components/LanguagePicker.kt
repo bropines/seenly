@@ -35,6 +35,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.graphics.graphicsLayer
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,9 +63,12 @@ fun LanguageBar(
     detected: String? = null,
     /** The language the translation is really in, when the second language took over from [target]. */
     actualTarget: String? = null,
+    /** The second language: what "auto" swaps with before any text was read. */
+    second: String? = null,
 ) {
     val padding = PaddingValues(horizontal = if (compact) 8.dp else 12.dp)
     var picking by remember { mutableStateOf<Side?>(null) }
+    val tap = rememberTap()
     // Over a picture nothing is see-through: the page may be white or busy, and the buttons
     // read on it the way the viewer's round buttons do, solid tonal.
     val content = if (onDark) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface
@@ -69,7 +76,7 @@ fun LanguageBar(
     val colors = ButtonDefaults.filledTonalButtonColors()
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
         FilledTonalButton(
-            onClick = { picking = Side.Source },
+            onClick = { tap(); picking = Side.Source },
             colors = colors,
             contentPadding = padding,
             modifier = Modifier.weight(1f).heightIn(min = 52.dp),
@@ -82,10 +89,22 @@ fun LanguageBar(
             }
             Text(languageName(shownSource), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = if (compact && shownSource == source) 0.dp else 8.dp))
         }
-        // With a fixed source the arrow swaps the pair; with "auto" there is nothing to swap.
+        // The arrow swaps the pair. With "auto" the other side is the language found in the text,
+        // or, before anything was read, the second language: the pair the two make anyway.
+        val other = source ?: detected ?: second?.takeIf { it != (actualTarget ?: target) }
+        // A half turn on every swap, so the press shows on the icon itself.
+        var turns by remember { mutableStateOf(0) }
+        val spin by animateFloatAsState(turns * 180f, MaterialTheme.motionScheme.defaultSpatialSpec())
         IconButton(
-            onClick = { if (source != null) { onSource(actualTarget ?: target); onTarget(source) } },
-            enabled = source != null,
+            onClick = {
+                if (other != null) {
+                    tap()
+                    turns++
+                    onSource(actualTarget ?: target)
+                    onTarget(other)
+                }
+            },
+            enabled = other != null,
             colors = if (onDark) {
                 IconButtonDefaults.iconButtonColors(
                     containerColor = MaterialTheme.colorScheme.secondaryContainer,
@@ -96,13 +115,14 @@ fun LanguageBar(
             },
         ) {
             Icon(
-                if (source != null) Icons.Rounded.SwapHoriz else Icons.AutoMirrored.Rounded.ArrowForward,
-                contentDescription = if (source != null) stringResource(Res.string.language_swap) else null,
+                if (other != null) Icons.Rounded.SwapHoriz else Icons.AutoMirrored.Rounded.ArrowForward,
+                contentDescription = if (other != null) stringResource(Res.string.language_swap) else null,
                 tint = content.copy(alpha = 0.8f),
+                modifier = Modifier.graphicsLayer { rotationZ = spin },
             )
         }
         FilledTonalButton(
-            onClick = { picking = Side.Target },
+            onClick = { tap(); picking = Side.Target },
             colors = colors,
             contentPadding = padding,
             modifier = Modifier.weight(1f).heightIn(min = 52.dp),
@@ -142,7 +162,11 @@ fun LanguagePickerSheet(
                 localized.getValue(it.code).contains(query, true) || it.code.startsWith(query, true)
         }
     }
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    // A pick slides the sheet away first, then reports: closing it at once cut the animation off.
+    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scope = rememberCoroutineScope()
+    val pick: (String?) -> Unit = { code -> scope.launch { sheet.hide() }.invokeOnCompletion { onPick(code) } }
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet) {
         OutlinedTextField(
             value = query,
             onValueChange = { query = it },
@@ -153,10 +177,10 @@ fun LanguagePickerSheet(
         )
         LazyColumn {
             if (allowAuto && query.isBlank()) {
-                item { LanguageRow(noneLabel ?: stringResource(Res.string.language_detect), null, selected == null) { onPick(null) } }
+                item { LanguageRow(noneLabel ?: stringResource(Res.string.language_detect), null, selected == null) { pick(null) } }
             }
             items(filtered, key = { it.code }) { language ->
-                LanguageRow(language.nativeName, localized.getValue(language.code), language.code == selected) { onPick(language.code) }
+                LanguageRow(language.nativeName, localized.getValue(language.code), language.code == selected) { pick(language.code) }
             }
         }
     }

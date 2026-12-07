@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.FormatAlignLeft
 import androidx.compose.material.icons.rounded.AutoFixHigh
+import androidx.compose.material.icons.rounded.PlayCircle
+import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material.icons.rounded.Crop
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.ImageSearch
@@ -181,6 +183,24 @@ private fun TranslationPage(graph: AppGraph, settings: AppSettings, update: Upda
                     ),
                 ) { v -> update { it.copy(linkOpening = v) } }
             }
+        }
+        // What a shot or a picked picture opens in: the mode last used, or always the same one.
+        SettingsCard {
+            ChipChoice(
+                Icons.Rounded.PlayCircle, stringResource(Res.string.start_mode),
+                listOf(
+                    null to stringResource(Res.string.start_mode_last),
+                    ViewMode.Translate to stringResource(Res.string.share_target_translate),
+                    ViewMode.Text to stringResource(Res.string.share_target_text),
+                    ViewMode.Search to stringResource(Res.string.share_target_search),
+                ),
+                settings.startMode,
+                description = stringResource(if (settings.startMode == null) Res.string.start_mode_last_desc else Res.string.start_mode_fixed_desc),
+            ) { v -> update { it.copy(startMode = v) } }
+            Toggle(
+                Icons.Rounded.ImageSearch, stringResource(Res.string.search_at_once),
+                stringResource(Res.string.search_at_once_desc), settings.searchAtOnce,
+            ) { on -> update { it.copy(searchAtOnce = on) } }
         }
         if (graph.services.googleLensAvailable) {
             SettingsCard {
@@ -392,6 +412,10 @@ private fun AppearancePage(settings: AppSettings, update: Update, onBack: () -> 
                 Icons.Rounded.PhotoCamera, stringResource(Res.string.camera_light),
                 stringResource(Res.string.camera_light_desc), settings.cameraLight,
             ) { on -> update { it.copy(cameraLight = on) } }
+            Toggle(
+                Icons.Rounded.Vibration, stringResource(Res.string.haptics),
+                stringResource(Res.string.haptics_desc), settings.haptics,
+            ) { on -> update { it.copy(haptics = on) } }
         }
         SettingsCard {
             // The app's own language. English and Russian are named natively, so each reads right whatever is chosen.

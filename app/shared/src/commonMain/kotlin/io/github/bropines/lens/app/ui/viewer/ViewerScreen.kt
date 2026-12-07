@@ -169,6 +169,9 @@ import io.github.bropines.lens.app.data.ReadingLayout
 import io.github.bropines.lens.app.platform.PlatformServices
 import io.github.bropines.lens.app.platform.encodePng
 import io.github.bropines.lens.app.ui.components.LanguageBar
+import io.github.bropines.lens.app.ui.components.iconPop
+import io.github.bropines.lens.app.ui.components.rememberIconPop
+import io.github.bropines.lens.app.ui.components.rememberTap
 import io.github.bropines.lens.app.data.TextTranslator
 import io.github.bropines.lens.app.ui.gallery.HeroFlight
 import io.github.bropines.lens.app.ui.gallery.LocalHeroRegistry
@@ -274,6 +277,9 @@ fun ViewerScreen(
     val window = LocalWindowInfo.current
     LaunchedEffect(Unit) {
         if (startMode != ViewMode.Search || autoSearched) return@LaunchedEffect
+        // Shared to "Search" from another app, the results are what was asked for. Opened from
+        // Seenly in a remembered search mode, only the dots, unless the setting says otherwise.
+        if (!vm.gallery.fromOutside && !settings.searchAtOnce) return@LaunchedEffect
         // Not before the app is really in front: a browser sheet asked for by a window
         // that is still coming up opens as a tab of its own, or not at all.
         snapshotFlow { window.isWindowFocused }.first { it }
@@ -594,6 +600,7 @@ fun ViewerScreen(
             // What this page really is: the language Lens found, and the one it went into.
             detected = shownLanguages.first,
             actualTarget = shownLanguages.second,
+            second = settings.secondLanguage,
         )
     }
     val filmstrip: @Composable () -> Unit = {
@@ -901,25 +908,16 @@ fun ViewerScreen(
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             // Fold the panel away, or bring it back; the choice is remembered.
-                            FilledTonalIconButton(onClick = { vm.setCompact(!compact) }, modifier = Modifier.size(48.dp), shapes = IconButtonDefaults.shapes()) {
-                                Icon(
-                                    if (compact) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
-                                    contentDescription = stringResource(if (compact) Res.string.viewer_panel_expand else Res.string.viewer_panel_collapse),
-                                )
-                            }
+                            PictureButton(
+                                onClick = { vm.setCompact(!compact) },
+                                icon = if (compact) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                                contentDescription = stringResource(if (compact) Res.string.viewer_panel_expand else Res.string.viewer_panel_collapse),
+                            )
                             if (chooseArea != null) {
-                                FilledTonalIconButton(onClick = chooseArea, modifier = Modifier.size(48.dp), shapes = IconButtonDefaults.shapes()) {
-                                    Icon(Icons.Rounded.Crop, contentDescription = stringResource(Res.string.viewer_area))
-                                }
+                                PictureButton(chooseArea, Icons.Rounded.Crop, stringResource(Res.string.viewer_area))
                             }
                             // A sideways photo reads badly: turn it upright, a quarter per tap, and it is read again.
-                            FilledTonalIconButton(onClick = ::rotateFront, modifier = Modifier.size(48.dp), shapes = IconButtonDefaults.shapes()) {
-                                Icon(
-                                    Icons.AutoMirrored.Rounded.RotateRight,
-                                    contentDescription = stringResource(Res.string.viewer_rotate),
-                                    modifier = Modifier.size(24.dp),
-                                )
-                            }
+                            PictureButton(::rotateFront, Icons.AutoMirrored.Rounded.RotateRight, stringResource(Res.string.viewer_rotate))
                             PeekButton(
                                 hidden = overlayHidden,
                                 onToggle = { overlayHidden = !overlayHidden; selection.clear() },
@@ -1094,6 +1092,7 @@ private fun PeekButton(
     val hint = stringResource(Res.string.viewer_hold_to_peek)
     var held by remember { mutableStateOf(false) }
     var down by remember { mutableStateOf(false) }
+    val pop = rememberIconPop()
     val squeeze by animateFloatAsState(
         if (down) 0.86f else 1f,
         if (down) MaterialTheme.motionScheme.fastEffectsSpec() else MaterialTheme.motionScheme.fastSpatialSpec(),
@@ -1127,7 +1126,11 @@ private fun PeekButton(
                     }
                     if (quick != null) {
                         down = false
-                        if (lifted) toggle()
+                        if (lifted) {
+                            haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
+                            pop.pop()
+                            toggle()
+                        }
                     } else {
                         held = true
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -1152,7 +1155,7 @@ private fun PeekButton(
                 translucent -> Color.White.copy(alpha = 0.85f)
                 else -> MaterialTheme.colorScheme.onSecondaryContainer
             },
-            modifier = Modifier.size(size / 2),
+            modifier = Modifier.size(size / 2).iconPop(pop),
         )
     }
 }
@@ -1391,14 +1394,8 @@ private fun ViewerSidePanel(
                 verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.Bottom),
             ) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
-                    if (onArea != null) {
-                        FilledTonalIconButton(onClick = onArea, modifier = Modifier.size(48.dp), shapes = IconButtonDefaults.shapes()) {
-                            Icon(Icons.Rounded.Crop, contentDescription = stringResource(Res.string.viewer_area))
-                        }
-                    }
-                    FilledTonalIconButton(onClick = onRotate, modifier = Modifier.size(48.dp), shapes = IconButtonDefaults.shapes()) {
-                        Icon(Icons.AutoMirrored.Rounded.RotateRight, contentDescription = stringResource(Res.string.viewer_rotate))
-                    }
+                    if (onArea != null) PictureButton(onArea, Icons.Rounded.Crop, stringResource(Res.string.viewer_area))
+                    PictureButton(onRotate, Icons.AutoMirrored.Rounded.RotateRight, stringResource(Res.string.viewer_rotate))
                     peek()
                 }
                 filmstrip?.invoke()
@@ -1536,6 +1533,20 @@ private fun AskAiDialog(hasRegion: Boolean, onDismiss: () -> Unit, onAsk: (Strin
     )
 }
 
+/** A round tonal button of the picture's own: a press buzzes and makes the icon jump. */
+@Composable
+private fun PictureButton(onClick: () -> Unit, icon: ImageVector, contentDescription: String) {
+    val tap = rememberTap()
+    val pop = rememberIconPop()
+    FilledTonalIconButton(
+        onClick = { tap(); pop.pop(); onClick() },
+        modifier = Modifier.size(48.dp),
+        shapes = IconButtonDefaults.shapes(),
+    ) {
+        Icon(icon, contentDescription = contentDescription, modifier = Modifier.size(24.dp).iconPop(pop))
+    }
+}
+
 /** An action as Lens shows them: an icon in a tonal pill with a short label underneath. */
 @Composable
 private fun ActionChip(icon: ImageVector, label: String, enabled: Boolean, onClick: () -> Unit, modifier: Modifier) {
@@ -1544,9 +1555,12 @@ private fun ActionChip(icon: ImageVector, label: String, enabled: Boolean, onCli
     val press = remember { MutableInteractionSource() }
     val pressed by press.collectIsPressedAsState()
     val width by animateDpAsState(if (pressed) 64.dp else 56.dp, MaterialTheme.motionScheme.fastSpatialSpec())
+    // And answers it: a buzz, and the icon jumps.
+    val tap = rememberTap()
+    val pop = rememberIconPop()
     Column(
         modifier
-            .clickable(interactionSource = press, indication = null, enabled = enabled, onClick = onClick)
+            .clickable(interactionSource = press, indication = null, enabled = enabled, onClick = { tap(); pop.pop(); onClick() })
             .padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -1559,7 +1573,7 @@ private fun ActionChip(icon: ImageVector, label: String, enabled: Boolean, onCli
                 .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = if (enabled) 1f else 0.5f))
                 .indication(press, ripple()),
             contentAlignment = Alignment.Center,
-        ) { Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(22.dp)) }
+        ) { Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(22.dp).iconPop(pop)) }
         Text(
             label,
             maxLines = 1,

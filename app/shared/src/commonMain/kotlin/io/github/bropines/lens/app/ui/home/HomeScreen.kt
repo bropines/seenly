@@ -35,7 +35,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LargeFlexibleTopAppBar
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -55,6 +55,9 @@ import androidx.compose.ui.unit.dp
 import io.github.bropines.lens.app.data.AppSettings
 import io.github.bropines.lens.app.di.AppGraph
 import io.github.bropines.lens.app.ui.components.LanguageBar
+import io.github.bropines.lens.app.ui.components.iconPop
+import io.github.bropines.lens.app.ui.components.rememberIconPop
+import io.github.bropines.lens.app.ui.components.rememberTap
 import io.github.bropines.lens.app.resources.*
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
@@ -136,6 +139,7 @@ fun HomeScreen(
                     target = settings.targetLanguage,
                     onSource = { code -> scope.launch { graph.settings.update { it.copy(sourceLanguage = code) } } },
                     onTarget = { code -> scope.launch { graph.settings.update { it.copy(targetLanguage = code) } } },
+                    second = settings.secondLanguage,
                 )
             }
         }
@@ -200,8 +204,10 @@ fun HomeScreen(
             }
         } else {
             Scaffold(
+                // A plain bar: the large one took a quarter of the screen for the name alone,
+                // and pushed the actions into a scroll.
                 topBar = {
-                    LargeFlexibleTopAppBar(
+                    TopAppBar(
                         title = { Text("Seenly") },
                         subtitle = { Text(stringResource(Res.string.home_subtitle)) },
                     )
@@ -233,14 +239,16 @@ fun HomeScreen(
 private fun BigAction(icon: ImageVector, title: String, subtitle: String, primary: Boolean, onClick: () -> Unit) {
     val container = if (primary) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer
     val content = if (primary) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondaryContainer
+    val tap = rememberTap()
+    val pop = rememberIconPop()
     Card(
-        onClick = onClick,
+        onClick = { tap(); pop.pop(); onClick() },
         shape = MaterialTheme.shapes.extraLarge,
         colors = CardDefaults.cardColors(containerColor = container, contentColor = content),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(Modifier.padding(horizontal = 20.dp, vertical = 18.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(32.dp))
+            Icon(icon, contentDescription = null, modifier = Modifier.size(32.dp).iconPop(pop))
             Column(Modifier.padding(start = 16.dp)) {
                 Text(title, style = MaterialTheme.typography.titleMedium)
                 Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = content.copy(alpha = 0.8f))

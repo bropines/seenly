@@ -76,6 +76,9 @@ import io.github.bropines.lens.app.resources.*
 import io.github.bropines.lens.app.ui.asString
 import io.github.bropines.lens.app.ui.components.AppTopBar
 import io.github.bropines.lens.app.ui.components.LanguagePickerSheet
+import io.github.bropines.lens.app.ui.components.rememberTap
+import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.rounded.SwapHoriz
 import io.github.bropines.lens.app.ui.components.languageName
 import io.github.bropines.lens.app.ui.theme.seed
 import io.github.bropines.lens.app.update.UpdateStatus
@@ -263,7 +266,21 @@ private fun SetupCard(
                 itemVerticalAlignment = Alignment.CenterVertically,
             ) {
                 LanguagePill(languageName(settings.sourceLanguage)) { picking = Pick.Source }
-                Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null)
+                // The pair swaps here too; "auto" swaps with the second language.
+                val other = settings.sourceLanguage ?: settings.secondLanguage?.takeIf { it != settings.targetLanguage }
+                val tap = rememberTap()
+                IconButton(
+                    onClick = {
+                        tap()
+                        if (other != null) update { it.copy(sourceLanguage = it.targetLanguage, targetLanguage = other) }
+                    },
+                    enabled = other != null,
+                ) {
+                    Icon(
+                        if (other != null) Icons.Rounded.SwapHoriz else Icons.AutoMirrored.Rounded.ArrowForward,
+                        contentDescription = if (other != null) stringResource(Res.string.language_swap) else null,
+                    )
+                }
                 LanguagePill(languageName(settings.targetLanguage)) { picking = Pick.Target }
             }
             // No gap between the rows: each chip already stands in a touch target taller than itself.
@@ -367,7 +384,10 @@ private fun SetupChip(icon: ImageVector?, label: String, active: Boolean = false
 /** The three layouts with what each is for: a quick pick, so a sheet. */
 @Composable
 private fun LayoutSheet(selected: ReadingLayout, onDismiss: () -> Unit, onPick: (ReadingLayout) -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    // Slides away before reporting the pick, rather than vanishing mid-frame.
+    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scope = rememberCoroutineScope()
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet) {
         Column(Modifier.padding(bottom = 16.dp)) {
             Text(
                 stringResource(Res.string.settings_section_overlay),
@@ -375,7 +395,7 @@ private fun LayoutSheet(selected: ReadingLayout, onDismiss: () -> Unit, onPick: 
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
             )
             ReadingLayout.entries.forEach { layout ->
-                Surface(onClick = { onPick(layout) }, color = Color.Transparent) {
+                Surface(onClick = { scope.launch { sheet.hide() }.invokeOnCompletion { onPick(layout) } }, color = Color.Transparent) {
                     ListItem(
                         headlineContent = { Text(layoutLabel(layout)) },
                         supportingContent = { Text(layoutDescription(layout)) },

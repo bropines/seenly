@@ -9,8 +9,15 @@ A release's notes on GitHub are its section here, under the highlights in `docs/
 ### Fixed
 
 - The status bar's icons no longer turn dark over the dark theme while the phone's own theme is light, after the screen-capture consent or another window over the app.
+- A picture opened from Seenly in a remembered search mode (the camera, a picked picture) no longer opens the results in the browser at once: it shows the dots on what Lens found. Settings → Translation → Open search results at once brings the old way back; a picture shared to "Search" opens the results either way.
+- Leaving a screen no longer ends with a jump: the page slides off over the one beneath, following the back swipe. A sheet slides away after a language or a layout is picked instead of vanishing.
 
 ### Added
+
+- Vibration on presses, with a switch in Settings → Appearance; the icons on the viewer's buttons and the home screen's actions jump when pressed.
+- The arrow between the languages swaps them everywhere, the settings too, and also with the source on auto: with the language found in the text, or the second language before anything was read.
+- Settings → Translation → Open pictures in: the mode a shot or a picked picture opens in, the last used (as before) or always the same one.
+- The home screen's title bar is a plain one, so the actions fit without scrolling.
 
 - The viewer's crop button is there for every picture, the camera's photos too, not only with Only the page in screenshots on: the part framed by hand is what is sent for translation; the setting only decides whether Seenly looks for the page by itself.
 - Motion: a translation washes over the page from the top as it comes in, after the band of light that ran down the page while it was read; a translation of typed text, or of a selection, settles out of a shuffle of its own letters; copy buttons turn into a tick for a moment; a history entry pulled to the left crumbles to dust; pulling a side or corner of the translated part shows a loupe over the finger; the camera's brackets lock on to a code with a ping, follow it smoothly and fade when it goes. They move with the theme's springs.
