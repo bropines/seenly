@@ -195,6 +195,12 @@
     <string name="text_others_failed">%1$s · the others didn’t answer</string>
     <string name="text_more_variants">More options: %1$s</string>
     <string name="text_compare">Compare</string>
+    <string name="text_paste">Paste</string>
+    <string name="text_reverse">Translate back</string>
+    <string name="text_alternatives">Other wordings</string>
+    <string name="text_dictionary">Dictionary</string>
+    <string name="text_recent">Recent</string>
+    <string name="text_forget">Remove from recent</string>
     <string name="text_empty_hint">Type or paste text, and its translation appears here.</string>
     <string name="error_same_language">The languages are the same</string>
     <string name="error_missing_key">%1$s: needs a key — set it in the translator settings</string>

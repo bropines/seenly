@@ -200,6 +200,12 @@
     <string name="text_others_failed">%1$s · другие не ответили</string>
     <string name="text_more_variants">Ещё варианты: %1$s</string>
     <string name="text_compare">Сравнить</string>
+    <string name="text_paste">Вставить</string>
+    <string name="text_reverse">Перевести обратно</string>
+    <string name="text_alternatives">Другие варианты</string>
+    <string name="text_dictionary">Словарь</string>
+    <string name="text_recent">Недавние</string>
+    <string name="text_forget">Убрать из недавних</string>
     <string name="text_empty_hint">Введите или вставьте текст, и перевод появится здесь.</string>
     <string name="error_same_language">Языки совпадают</string>
     <string name="error_missing_key">%1$s: нужен ключ — задайте его в настройках переводчиков</string>

@@ -69,6 +69,8 @@ data class AppSettings(
     val tabs: Boolean = false,
     /** The overlay looks saved by name, for manga and the like. */
     val stylePresets: List<StylePreset> = emptyList(),
+    /** The text translator's latest translations, newest first, to pick up again. */
+    val recentTranslations: List<RecentTranslation> = emptyList(),
     /**
      * With the source on auto, text found to be in [targetLanguage] already is
      * translated into this language instead; null turns that off.
@@ -250,6 +252,21 @@ data class OverlayPrefs(
     val fillColor: Int? = null,
 )
 
+/** A text the translator translated: shown under Recent while the field is empty. */
+@Serializable
+data class RecentTranslation(
+    val input: String,
+    val translation: String,
+    val source: String?,
+    val target: String,
+)
+
+/** Keeps at most [MAX_RECENT] translations, newest first, one per input. */
+fun List<RecentTranslation>.with(entry: RecentTranslation): List<RecentTranslation> =
+    (listOf(entry) + filter { it.input.trim() != entry.input.trim() }).take(MAX_RECENT)
+
+const val MAX_RECENT = 15
+
 /** A named look for the overlay, saved from the viewer's style editor and put back with a tap. */
 @Serializable
 data class StylePreset(
@@ -338,6 +355,7 @@ class SettingsRepository(services: PlatformServices) {
             if (next.overlay.textColor != null) p[TEXT_COLOR] = next.overlay.textColor else p.remove(TEXT_COLOR)
             if (next.overlay.fillColor != null) p[FILL_COLOR] = next.overlay.fillColor else p.remove(FILL_COLOR)
             p[STYLE_PRESETS] = json.encodeToString(ListSerializer(StylePreset.serializer()), next.stylePresets)
+            p[RECENT] = json.encodeToString(ListSerializer(RecentTranslation.serializer()), next.recentTranslations)
             p[TRANSLATORS] = json.encodeToString(TranslatorPrefs.serializer(), next.translators)
             p[UPDATE_AUTO] = next.updates.autoCheck
             p[UPDATE_BETA] = next.updates.beta
@@ -419,6 +437,9 @@ class SettingsRepository(services: PlatformServices) {
         haptics = this[HAPTICS] ?: true,
         previewPinned = this[PREVIEW_PINNED] ?: true,
         tabs = this[TABS] ?: false,
+        recentTranslations = this[RECENT]
+            ?.let { runCatching { json.decodeFromString(ListSerializer(RecentTranslation.serializer()), it) }.getOrNull() }
+            .orEmpty(),
         stylePresets = this[STYLE_PRESETS]
             ?.let { runCatching { json.decodeFromString(ListSerializer(StylePreset.serializer()), it) }.getOrNull() }
             .orEmpty(),
@@ -518,6 +539,7 @@ class SettingsRepository(services: PlatformServices) {
         val TEXT_COLOR = intPreferencesKey("overlay_text_color")
         val FILL_COLOR = intPreferencesKey("overlay_fill_color")
         val STYLE_PRESETS = stringPreferencesKey("style_presets")
+        val RECENT = stringPreferencesKey("recent_translations")
         val UPDATE_AUTO = booleanPreferencesKey("update_auto_check")
         val UPDATE_BETA = booleanPreferencesKey("update_beta")
         val LOCAL_FALLBACK = booleanPreferencesKey("on_device_fallback")

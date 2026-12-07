@@ -4,6 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.bropines.lens.app.data.SettingsRepository
 import io.github.bropines.lens.app.data.TextTranslator
+import io.github.bropines.lens.app.data.RecentTranslation
+import io.github.bropines.lens.app.data.with
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.stateIn
 import io.github.bropines.lens.app.resources.*
 import io.github.bropines.lens.app.ui.UiText
 import io.github.bropines.lens.app.ui.uiText
@@ -51,7 +55,7 @@ data class TextTranslateState(
 )
 
 /** Translates as you type, after a short pause, and keeps only the latest request. */
-@OptIn(FlowPreview::class)
+@OptIn(FlowPreview::class, kotlinx.coroutines.DelicateCoroutinesApi::class)
 class TextTranslateViewModel(
     val translator: TextTranslator,
     private val settings: SettingsRepository,
@@ -72,7 +76,57 @@ class TextTranslateViewModel(
         }
     }
 
-    fun setInput(text: String) = _state.update { it.copy(input = text) }
+    /** The latest translations, newest first, for the empty field. */
+    val recent: StateFlow<List<RecentTranslation>> = settings.settings
+        .map { it.recentTranslations }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    fun setInput(text: String) {
+        // Starting over: what was there before goes into Recent first.
+        if (text.isBlank()) keep()
+        _state.update { it.copy(input = text) }
+    }
+
+    /** Puts a recent translation back: its text, its languages, and (soon) its translation. */
+    fun restore(entry: RecentTranslation) = _state.update {
+        it.copy(input = entry.input, source = entry.source, target = entry.target, swappedTo = null)
+    }
+
+    /**
+     * Back the other way: the translation becomes the text and the languages swap, the way one
+     * checks a translation or answers in the other language.
+     */
+    fun reverse(text: String) {
+        keep()
+        _state.update { s ->
+            val from = s.result?.translation?.detectedSource ?: s.source
+            s.copy(input = text, source = s.swappedTo ?: s.target, target = from ?: s.target, swappedTo = null)
+        }
+    }
+
+    /** The translation on screen, into Recent: on copy, share, clear and when the screen goes. */
+    fun keep() {
+        val s = _state.value
+        val text = s.result?.translation?.text ?: return
+        if (s.input.isBlank()) return
+        val entry = RecentTranslation(s.input.trim(), text, s.source, s.swappedTo ?: s.target)
+        viewModelScope.launch { settings.update { it.copy(recentTranslations = it.recentTranslations.with(entry)) } }
+    }
+
+    fun forget(entry: RecentTranslation) {
+        viewModelScope.launch { settings.update { it.copy(recentTranslations = it.recentTranslations - entry) } }
+    }
+
+    override fun onCleared() {
+        // The scope is going: write straight through what can still be written.
+        val s = _state.value
+        val text = s.result?.translation?.text
+        if (text != null && s.input.isNotBlank()) {
+            val entry = RecentTranslation(s.input.trim(), text, s.source, s.swappedTo ?: s.target)
+            kotlinx.coroutines.GlobalScope.launch { settings.update { it.copy(recentTranslations = it.recentTranslations.with(entry)) } }
+        }
+        super.onCleared()
+    }
     // What the last result was swapped to no longer holds for another pair.
     fun setSource(code: String?) = _state.update { it.copy(source = code, swappedTo = null) }
     fun setTarget(code: String) = _state.update { it.copy(target = code, swappedTo = null) }
