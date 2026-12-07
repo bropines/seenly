@@ -273,6 +273,9 @@ internal class ScreenTranslator(
         if (mode == ScreenMode.Screen) {
             // Screenshots cost something each: "this screen" takes one only when tapped.
             capturer.continuous = false
+        } else if (mode == ScreenMode.Game) {
+            // No brain: a game never rests. The step detector watches, and "this screen" translates.
+            live = scope.launch { gameLoop(StepDetector()) }
         } else {
             val mine = LiveBrain(
                 shell = this,
@@ -311,7 +314,8 @@ internal class ScreenTranslator(
 
     override fun onTap() {
         when (mode) {
-            ScreenMode.Screen -> when {
+            // A game: the bubble is the manual trigger, as on "this screen", besides the detector.
+            ScreenMode.Screen, ScreenMode.Game -> when {
                 once?.isActive == true -> {
                     once?.cancel()
                     busy = false
@@ -520,6 +524,58 @@ internal class ScreenTranslator(
     }
 
     // ---- live and area: translate whenever the picture comes to rest ----
+
+    /**
+     * The game mode: frames at a steady pace go to [detector], and a step it reports (a new thing
+     * on screen that stays) is translated like "this screen". While a translation is up, being
+     * made, or the user is busy with us, nothing is watched; afterwards the detector starts
+     * afresh, so what was just translated, or our own drawing, never counts as new.
+     */
+    private suspend fun gameLoop(detector: StepDetector) {
+        settings = graph.settings.settings.first()
+        if (!capturer.eventDriven) capturer.pace(GAME_PACE_MS)
+        capturer.continuous = true
+        var seen = -1L
+        var blocked = true
+        var faults = 0
+        while (true) {
+            try {
+                if (asleep && awake()) asleep = false
+                val now = SystemClock.uptimeMillis()
+                val away = paused || dragging || asleep || menu.isShown || layer.hasContent || once?.isActive == true
+                if (away) {
+                    blocked = true
+                } else {
+                    if (blocked) {
+                        blocked = false
+                        detector.clear()
+                    }
+                    val frame = capturer.frame
+                    if (frame != null && frame.number != seen) {
+                        seen = frame.number
+                        if (!capturer.eventDriven && (capturer.width != screen.x || capturer.height != screen.y)) {
+                            applyDisplay(Point(capturer.width, capturer.height))
+                            return
+                        }
+                        if (detector.feed(frame, now)) {
+                            Log.d(TAG, "game: a step of ${detector.stepped} samples, translating")
+                            translateOnce()
+                        }
+                    }
+                }
+                faults = 0
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "game loop", e)
+                if (++faults >= MAX_FAULTS) {
+                    stop()
+                    return
+                }
+            }
+            withTimeoutOrNull(if (faults > 0) IDLE_TICK_MS else GAME_PACE_MS) { wake.receive() }
+        }
+    }
 
     private suspend fun liveLoop(mine: LiveBrain) {
         // The settings as they are, not the defaults they are until they load: a request in the wrong language is wasted.
@@ -928,6 +984,8 @@ internal class ScreenTranslator(
         const val REQUEST_TIMEOUT_MS = 20_000L
         /** The live loop looks around this often even when nothing calls it. */
         const val IDLE_TICK_MS = 1_000L
+        /** The game mode's look at the screen: twice a second, enough to catch a box that stays. */
+        const val GAME_PACE_MS = 500L
         const val MIN_TICK_MS = 8L
         /** This many turns of the live loop failing in a row end the translator. */
         const val MAX_FAULTS = 5

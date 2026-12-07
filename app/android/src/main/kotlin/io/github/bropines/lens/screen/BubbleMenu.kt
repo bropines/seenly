@@ -290,6 +290,7 @@ internal fun MenuSheet(
                                             ScreenMode.Screen -> stringResource(Res.string.bubble_mode_screen)
                                             ScreenMode.Live -> stringResource(Res.string.auto)
                                             ScreenMode.Area -> stringResource(Res.string.bubble_mode_area)
+                                            ScreenMode.Game -> stringResource(Res.string.bubble_mode_game)
                                         },
                                     )
                                 }
@@ -300,6 +301,7 @@ internal fun MenuSheet(
                                 ScreenMode.Screen -> stringResource(Res.string.bubble_desc_screen)
                                 ScreenMode.Live -> stringResource(Res.string.bubble_desc_live)
                                 ScreenMode.Area -> stringResource(Res.string.bubble_desc_area)
+                                ScreenMode.Game -> stringResource(Res.string.bubble_desc_game)
                             },
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,

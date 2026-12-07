@@ -268,6 +268,8 @@
     <string name="bubble_desc_screen">Tapping the bubble translates what is on screen now. Tap anywhere to remove the translation.</string>
     <string name="bubble_desc_live">Translates on its own as soon as the picture stops; while you scroll, the translation is hidden. Tap the bubble to pause.</string>
     <string name="bubble_desc_area">Translates only inside the frame, whenever its content changes. The frame can be moved and resized.</string>
+    <string name="bubble_mode_game">Game</string>
+    <string name="bubble_desc_game">For games: translates when something new appears and stays, such as a dialogue box or its next line, and not for every moving frame. A tap on the bubble translates at once; a tap anywhere puts the translation away.</string>
     <string name="bubble_turn_off">Turn off</string>
     <string name="bubble_done">Done</string>
     <string name="bubble_hold_hint">Hold the bubble to open this menu</string>

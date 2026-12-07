@@ -65,6 +65,13 @@ internal enum class ScreenMode {
 
     /** The same, inside a rectangle the user places. */
     Area,
+
+    /**
+     * For games, whose screen never rests: translates when a new thing appears and stays (a
+     * dialogue box, its next line), not for every animated frame; a tap on the bubble translates
+     * at once. See StepDetector.
+     */
+    Game,
 }
 
 /** The bubble's own state, kept across runs. Language and drawing settings are the app's. */
