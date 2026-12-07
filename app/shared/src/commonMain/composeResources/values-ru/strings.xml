@@ -441,6 +441,8 @@
     <string name="preview_sign">Вывеска</string>
     <string name="preview_manga">Манга</string>
     <string name="preview_hint">Выдуманная картинка, нарисованная так же, как будут ваши страницы. Можно приблизить двумя пальцами.</string>
+    <string name="preview_pin">Закрепить превью наверху</string>
+    <string name="preview_unpin">Открепить превью</string>
     <string name="preview_sign_1">Блюдо дня</string>
     <string name="preview_sign_2">Жареная рыба, 850 иен</string>
     <string name="preview_sign_3">с рисом и мисо-супом</string>

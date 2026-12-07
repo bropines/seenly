@@ -62,6 +62,8 @@ data class AppSettings(
     val haptics: Boolean = true,
     /** The viewer's column of round buttons over the picture. */
     val viewerButtons: ViewerButtons = ViewerButtons(),
+    /** The overlay page's preview held at the top while its settings scroll under it. */
+    val previewPinned: Boolean = true,
     /**
      * With the source on auto, text found to be in [targetLanguage] already is
      * translated into this language instead; null turns that off.
@@ -293,6 +295,7 @@ class SettingsRepository(services: PlatformServices) {
             p[SEARCH_AT_ONCE] = next.searchAtOnce
             p[HAPTICS] = next.haptics
             p[BUTTONS_LEFT] = next.viewerButtons.left
+            p[PREVIEW_PINNED] = next.previewPinned
             p[BUTTONS_GLASS] = next.viewerButtons.glass
             p[BUTTONS_ORDER] = next.viewerButtons.sorted.joinToString(",") { it.name }
             // Empty is "off", set on purpose; no key at all is the default.
@@ -393,6 +396,7 @@ class SettingsRepository(services: PlatformServices) {
         startMode = ViewMode.entries.firstOrNull { it.name == this[START_MODE] },
         searchAtOnce = this[SEARCH_AT_ONCE] ?: false,
         haptics = this[HAPTICS] ?: true,
+        previewPinned = this[PREVIEW_PINNED] ?: true,
         viewerButtons = ViewerButtons(
             left = this[BUTTONS_LEFT] ?: false,
             glass = this[BUTTONS_GLASS] ?: true,
@@ -461,6 +465,7 @@ class SettingsRepository(services: PlatformServices) {
         val SEARCH_AT_ONCE = booleanPreferencesKey("search_at_once")
         val HAPTICS = booleanPreferencesKey("haptics")
         val BUTTONS_LEFT = booleanPreferencesKey("viewer_buttons_left")
+        val PREVIEW_PINNED = booleanPreferencesKey("overlay_preview_pinned")
         val BUTTONS_GLASS = booleanPreferencesKey("viewer_buttons_glass")
         val BUTTONS_ORDER = stringPreferencesKey("viewer_buttons_order")
         val SECOND_LANGUAGE = stringPreferencesKey("second_language")

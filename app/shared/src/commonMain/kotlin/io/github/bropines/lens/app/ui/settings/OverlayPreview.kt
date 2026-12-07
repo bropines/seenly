@@ -4,6 +4,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconToggleButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.PushPin
+import androidx.compose.material.icons.rounded.PushPin
+import androidx.compose.foundation.layout.heightIn
+import io.github.bropines.lens.overlay.rememberOverlayState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -69,7 +76,7 @@ private class SamplePage(val image: ImageBitmap, val result: ScanResult)
  * vertical text, which the automatic layout reflows.
  */
 @Composable
-internal fun OverlayPreview(settings: AppSettings) {
+internal fun OverlayPreview(settings: AppSettings, pinned: Boolean, onPin: (Boolean) -> Unit) {
     var sample by rememberSaveable { mutableStateOf(Sample.Sign) }
     var original by rememberSaveable { mutableStateOf(false) }
     val measurer = rememberTextMeasurer()
@@ -91,15 +98,20 @@ internal fun OverlayPreview(settings: AppSettings) {
         }
     }
     val style = settings.overlayStyle(page.result).copy(highlightColor = MaterialTheme.colorScheme.primary)
+    // Every change washes the new look in over the old one, so the preview visibly answers a
+    // switch even where the difference itself is small: a fresh copy of the result is a new
+    // translation to the overlay, the old one stays up until the new one is laid out.
+    val replay = remember(page, style, settings.readingLayout) { page.result.copy() }
+    val state = rememberOverlayState(replay, keepPrevious = true)
 
     SettingsCard {
         Column(Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp)) {
             TranslatedImage(
                 image = page.image,
-                result = page.result,
+                state = state,
                 mode = if (original) OverlayMode.Original else OverlayMode.Translated,
                 style = style,
-                modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium),
+                modifier = Modifier.fillMaxWidth().then(if (pinned) Modifier.heightIn(max = 220.dp) else Modifier).clip(MaterialTheme.shapes.medium),
             )
         }
         ChipRow(
@@ -113,9 +125,16 @@ internal fun OverlayPreview(settings: AppSettings) {
                     label = { Text(stringResource(Res.string.original), maxLines = 1) },
                     shape = MaterialTheme.shapes.small,
                 )
+                // Pinned, the preview stays on screen while the settings scroll under it.
+                IconToggleButton(checked = pinned, onCheckedChange = onPin) {
+                    Icon(
+                        if (pinned) Icons.Rounded.PushPin else Icons.Outlined.PushPin,
+                        contentDescription = stringResource(if (pinned) Res.string.preview_unpin else Res.string.preview_pin),
+                    )
+                }
             },
         ) { sample = it }
-        Footnote(stringResource(Res.string.preview_hint), Modifier.padding(bottom = 8.dp))
+        if (!pinned) Footnote(stringResource(Res.string.preview_hint), Modifier.padding(bottom = 8.dp))
     }
 }
 

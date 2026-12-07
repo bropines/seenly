@@ -280,8 +280,13 @@ private fun OverlayPage(settings: AppSettings, update: Update, onBack: () -> Uni
         title = stringResource(Res.string.settings_section_overlay_style),
         subtitle = layoutLabel(settings.readingLayout) + " · ${(o.textScale * 100).roundToInt()}%",
         onBack = onBack,
+        pinned = if (settings.previewPinned) {
+            { OverlayPreview(settings, pinned = true) { on -> update { it.copy(previewPinned = on) } } }
+        } else {
+            null
+        },
     ) {
-        OverlayPreview(settings)
+        if (!settings.previewPinned) OverlayPreview(settings, pinned = false) { on -> update { it.copy(previewPinned = on) } }
 
         SettingsCard(stringResource(Res.string.settings_section_overlay)) {
             ChipChoice(

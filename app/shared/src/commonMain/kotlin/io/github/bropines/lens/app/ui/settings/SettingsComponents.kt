@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -65,6 +66,8 @@ internal fun SettingsScaffold(
     subtitle: String?,
     onBack: (() -> Unit)?,
     snackbar: SnackbarHostState? = null,
+    /** Held at the top, above the scrolling cards, while they scroll under it (a pinned preview). */
+    pinned: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Scaffold(
@@ -73,21 +76,33 @@ internal fun SettingsScaffold(
     ) { padding ->
         BoxWithConstraints(Modifier.fillMaxSize().padding(padding)) {
             val wide = isWide()
-            Column(
-                Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    // Turned, the far edge may hold the navigation buttons or a camera cutout.
-                    .then(if (wide) Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)) else Modifier)
-                    .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                if (wide) {
-                    // Turned on its side: the cards in two columns, each into the shorter one.
-                    val scope = this
-                    TwoColumns(gap = 12.dp) { scope.content() }
-                } else {
-                    content()
+            val insets = if (wide) Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)) else Modifier
+            // The cards; turned on its side without a pinned part, in two columns, each card into the shorter one.
+            val cards: @Composable (Modifier, Boolean) -> Unit = { modifier, twoColumns ->
+                Column(
+                    modifier
+                        .verticalScroll(rememberScrollState())
+                        .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    if (twoColumns) {
+                        val scope = this
+                        TwoColumns(gap = 12.dp) { scope.content() }
+                    } else {
+                        content()
+                    }
+                }
+            }
+            when {
+                pinned == null -> cards(Modifier.fillMaxSize().then(insets), wide)
+                // Turned, the pinned part stands on the left and the cards scroll beside it.
+                wide -> Row(Modifier.fillMaxSize().then(insets)) {
+                    Box(Modifier.weight(1f).padding(start = 16.dp, top = 4.dp)) { pinned() }
+                    cards(Modifier.weight(1f).fillMaxHeight(), false)
+                }
+                else -> Column(Modifier.fillMaxSize()) {
+                    Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp)) { pinned() }
+                    cards(Modifier.fillMaxWidth().weight(1f), false)
                 }
             }
         }

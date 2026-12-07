@@ -436,6 +436,8 @@
     <string name="preview_sign">Sign</string>
     <string name="preview_manga">Manga</string>
     <string name="preview_hint">A made-up picture, drawn the way your pages will be. Pinch to zoom in.</string>
+    <string name="preview_pin">Pin the preview at the top</string>
+    <string name="preview_unpin">Unpin the preview</string>
     <string name="preview_sign_1">Today’s special</string>
     <string name="preview_sign_2">Grilled fish set, 850 yen</string>
     <string name="preview_sign_3">with rice and miso soup</string>
