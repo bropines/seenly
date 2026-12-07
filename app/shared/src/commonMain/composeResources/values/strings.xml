@@ -316,6 +316,8 @@
     <!-- Updates -->
     <string name="close">Close</string>
     <string name="settings_section_updates">Updates</string>
+    <string name="settings_section_about_updates">About and updates</string>
+    <string name="home_about">About Seenly and updates</string>
     <string name="update_check">Check for updates</string>
     <string name="update_checking">Checking…</string>
     <string name="update_installed">Installed version: %1$s</string>
@@ -524,6 +526,8 @@
     <string name="haptics_desc">A short buzz on presses, snaps and swipes</string>
     <string name="tabs_experiment">Tabs instead of chips</string>
     <string name="tabs_experiment_desc">Experimental. Choices between a few values, and the viewer’s modes, as tabs under a sliding line</string>
+    <string name="help_expand">Show more</string>
+    <string name="help_collapse">Show less</string>
     <string name="viewer_buttons">Viewer buttons</string>
     <string name="viewer_buttons_side">Edge</string>
     <string name="viewer_buttons_right">Right</string>

@@ -74,6 +74,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.bropines.lens.app.Route
+import io.github.bropines.lens.app.ui.about.AboutScreen
 import io.github.bropines.lens.app.data.AppSettings
 import io.github.bropines.lens.app.data.EraseChoice
 import io.github.bropines.lens.app.data.FontChoice
@@ -122,7 +123,8 @@ fun SettingsPageScreen(page: SettingsPage, graph: AppGraph, settings: AppSetting
         SettingsPage.Screen -> graph.services.screenTranslate?.let { ScreenPage(it, settings, update, onBack) }
         SettingsPage.Appearance -> AppearancePage(settings, update, onBack)
         SettingsPage.Network -> NetworkScreen(graph.network, settings, onBack)
-        SettingsPage.Updates -> UpdatesPage(graph.updates, settings, update, onBack)
+        // Updates and About are one page now; the old name still opens it (a saved back stack).
+        SettingsPage.Updates -> AboutScreen(graph.services, graph.updates, graph.settings, settings, onBack)
         SettingsPage.App -> AppPage(graph, onOpen, onBack)
     }
 }
@@ -515,46 +517,6 @@ private fun viewerButtonIcon(button: ViewerButton): ImageVector = when (button) 
     ViewerButton.Area -> Icons.Rounded.Crop
     ViewerButton.Rotate -> Icons.AutoMirrored.Rounded.RotateRight
     ViewerButton.Eye -> Icons.Rounded.Visibility
-}
-
-/** The updater: whether it asks on its own, which channel, and the check itself. */
-@Composable
-private fun UpdatesPage(updates: UpdateController, settings: AppSettings, update: Update, onBack: () -> Unit) {
-    val status by updates.status.collectAsState()
-    fun prefs(transform: (UpdatePrefs) -> UpdatePrefs) = update { it.copy(updates = transform(it.updates)) }
-    SettingsScaffold(
-        title = stringResource(Res.string.settings_section_updates),
-        subtitle = stringResource(Res.string.update_installed, updates.installedVersion),
-        onBack = onBack,
-    ) {
-        SettingsCard {
-            Setting(
-                Icons.Rounded.SystemUpdate,
-                stringResource(Res.string.update_check),
-                when (val s = status) {
-                    UpdateStatus.Unknown -> stringResource(Res.string.update_installed, updates.installedVersion)
-                    UpdateStatus.Checking -> stringResource(Res.string.update_checking)
-                    UpdateStatus.UpToDate -> stringResource(Res.string.update_up_to_date, updates.installedVersion)
-                    is UpdateStatus.Available -> stringResource(Res.string.update_available, s.release.version)
-                    is UpdateStatus.Failed -> s.message.asString()
-                },
-            ) {
-                // An update already found is shown again; otherwise ask.
-                if (status is UpdateStatus.Available) updates.showDetails() else updates.check()
-            }
-            Setting(Icons.Rounded.NewReleases, stringResource(Res.string.whats_new), stringResource(Res.string.whats_new_desc), updates::showWhatsNew)
-        }
-        SettingsCard {
-            Toggle(
-                Icons.Rounded.Update, stringResource(Res.string.update_auto), stringResource(Res.string.update_auto_desc),
-                settings.updates.autoCheck,
-            ) { on -> prefs { it.copy(autoCheck = on) } }
-            Toggle(
-                Icons.Rounded.Science, stringResource(Res.string.update_beta), stringResource(Res.string.update_beta_desc),
-                settings.updates.beta,
-            ) { on -> prefs { it.copy(beta = on) } }
-        }
-    }
 }
 
 /** The settings as a file, out and in, and the page about the app. */

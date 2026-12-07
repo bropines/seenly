@@ -133,7 +133,7 @@ fun MainScreen(
         ) { current ->
             Box(Modifier.fillMaxSize()) {
                 when (current) {
-                    Tab.Images -> HomeScreen(graph, settings, onOpenViewer = onOpenViewer)
+                    Tab.Images -> HomeScreen(graph, settings, onOpenViewer = onOpenViewer, onAbout = { onOpen(Route.About) })
                     Tab.History -> HistoryScreen(graph.history, onOpen = onOpenHistory)
                     Tab.Text -> TextTranslateScreen(textVm, graph.services, onBack = null)
                     Tab.Settings -> SettingsScreen(graph, settings, onOpen)

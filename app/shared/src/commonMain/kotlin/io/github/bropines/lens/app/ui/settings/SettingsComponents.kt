@@ -3,6 +3,11 @@ package io.github.bropines.lens.app.ui.settings
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,6 +22,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import io.github.bropines.lens.app.ui.components.isWide
 import io.github.bropines.lens.app.ui.components.ChoiceTabs
+import io.github.bropines.lens.app.ui.components.HelpText
 import io.github.bropines.lens.app.ui.components.LocalTabs
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -160,7 +166,7 @@ internal fun SettingsCard(title: String? = null, content: @Composable ColumnScop
 /** Small print under the cards: what a page's settings do not cover, and the like. */
 @Composable
 internal fun Footnote(text: String, modifier: Modifier = Modifier) {
-    Text(
+    HelpText(
         text,
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -200,13 +206,23 @@ internal fun Setting(icon: ImageVector, title: String, value: String, onClick: (
 /** A setting that is on or off. */
 @Composable
 internal fun Toggle(icon: ImageVector, title: String, subtitle: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
+    // A long explanation folds to two lines; its ⓘ, or a long press on the row, unfolds it,
+    // and a tap still switches.
+    val help = remember(subtitle) { mutableStateOf(false) }
+    val haptics = LocalHapticFeedback.current
     ListItem(
         headlineContent = { Text(title) },
-        supportingContent = subtitle?.let { { Text(it) } },
+        supportingContent = subtitle?.let { { HelpText(it, expanded = help, inClickableRow = true) } },
         leadingContent = { SettingIcon(icon) },
         trailingContent = { Switch(checked = checked, onCheckedChange = onChange) },
         colors = rowColors(),
-        modifier = Modifier.clickable { onChange(!checked) },
+        modifier = Modifier.combinedClickable(
+            onLongClick = {
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                help.value = !help.value
+            },
+            onClick = { onChange(!checked) },
+        ),
     )
 }
 
@@ -231,7 +247,7 @@ internal fun <T> ChipChoice(
         }
         ChipRow(options, selected, Modifier.padding(start = 72.dp, end = 16.dp), onSelect = onSelect)
         if (description != null) {
-            Text(
+            HelpText(
                 description,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

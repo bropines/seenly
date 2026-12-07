@@ -239,7 +239,7 @@ fun LensApp(graph: AppGraph, incoming: Flow<Incoming> = emptyFlow()) {
                 entry<Route.Settings> { route ->
                     SettingsPageScreen(route.page, graph, settings, onOpen = { backStack.add(it) }, onBack = ::pop)
                 }
-                entry<Route.About> { AboutScreen(graph.services, onBack = ::pop) }
+                entry<Route.About> { AboutScreen(graph.services, graph.updates, graph.settings, settings, onBack = ::pop) }
                 entry<Route.Translators> { TranslatorsScreen(graph.settings, settings, graph.translator, onBack = ::pop) }
                 entry<Route.OnDevice> {
                     graph.services.onDevice?.let { OnDeviceScreen(graph.settings, settings, it, onBack = ::pop) }

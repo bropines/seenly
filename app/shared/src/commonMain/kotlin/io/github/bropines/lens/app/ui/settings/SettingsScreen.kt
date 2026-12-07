@@ -153,7 +153,7 @@ fun SettingsScreen(graph: AppGraph, settings: AppSettings, onOpen: (Route) -> Un
                 add(Tile(Icons.Rounded.Public, MaterialShapes.Pentagon.toShape(), stringResource(Res.string.network_title), proxySummary(settings.proxy)) { open(SettingsPage.Network) })
                 add(
                     Tile(
-                        Icons.Rounded.SystemUpdate, MaterialShapes.Sunny.toShape(), stringResource(Res.string.settings_section_updates),
+                        Icons.Rounded.SystemUpdate, MaterialShapes.Sunny.toShape(), stringResource(Res.string.settings_section_about_updates),
                         when (val status = updateStatus) {
                             UpdateStatus.Checking -> stringResource(Res.string.update_checking)
                             is UpdateStatus.Available -> stringResource(Res.string.update_available, status.release.version)
@@ -162,7 +162,7 @@ fun SettingsScreen(graph: AppGraph, settings: AppSettings, onOpen: (Route) -> Un
                         },
                         // An update waiting is the one thing on this page that asks to be noticed.
                         highlighted = updateStatus is UpdateStatus.Available,
-                    ) { open(SettingsPage.Updates) },
+                    ) { onOpen(Route.About) },
                 )
                 add(Tile(Icons.Rounded.Tune, MaterialShapes.Gem.toShape(), stringResource(Res.string.settings_section_app), stringResource(Res.string.settings_app_summary)) { open(SettingsPage.App) })
                 add(

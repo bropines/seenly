@@ -36,6 +36,11 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material.icons.outlined.Info
+import io.github.bropines.lens.app.update.UpdateStatus
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -56,6 +61,7 @@ import io.github.bropines.lens.app.data.AppSettings
 import io.github.bropines.lens.app.di.AppGraph
 import io.github.bropines.lens.app.ui.components.LanguageBar
 import io.github.bropines.lens.app.ui.components.iconPop
+import io.github.bropines.lens.app.ui.components.HelpText
 import io.github.bropines.lens.app.ui.components.rememberIconPop
 import io.github.bropines.lens.app.ui.components.rememberTap
 import io.github.bropines.lens.app.resources.*
@@ -77,6 +83,7 @@ fun HomeScreen(
     graph: AppGraph,
     settings: AppSettings,
     onOpenViewer: () -> Unit,
+    onAbout: () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
@@ -103,9 +110,11 @@ fun HomeScreen(
         settings.lastFolder?.let { runCatching { Json.decodeFromString(PlatformFileSerializer, it) }.getOrNull() }
     }
 
+    // One line until asked for the rest: the home screen should fit without scrolling.
     val hint: @Composable () -> Unit = {
-        Text(
+        HelpText(
             stringResource(Res.string.home_share_hint),
+            lines = 1,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -171,6 +180,17 @@ fun HomeScreen(
         )
     }
 
+    // The ⓘ: About and updates on one page, with a dot while an update waits.
+    @Composable
+    fun AboutButton() {
+        val status by graph.updates.status.collectAsState()
+        IconButton(onClick = onAbout) {
+            BadgedBox(badge = { if (status is UpdateStatus.Available) Badge() }) {
+                Icon(Icons.Outlined.Info, contentDescription = stringResource(Res.string.home_about))
+            }
+        }
+    }
+
     BoxWithConstraints(Modifier.fillMaxSize()) {
         if (isWide()) {
             // Turned on its side: no tall title bar; what Seenly is and translates into on the left,
@@ -186,7 +206,10 @@ fun HomeScreen(
                             verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.Bottom),
                         ) {
                             Column {
-                                Text("Seenly", style = MaterialTheme.typography.headlineLarge)
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text("Seenly", style = MaterialTheme.typography.headlineLarge, modifier = Modifier.weight(1f))
+                                    AboutButton()
+                                }
                                 Text(stringResource(Res.string.home_subtitle), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             hint()
@@ -210,6 +233,7 @@ fun HomeScreen(
                     TopAppBar(
                         title = { Text("Seenly") },
                         subtitle = { Text(stringResource(Res.string.home_subtitle)) },
+                        actions = { AboutButton() },
                     )
                 },
                 snackbarHost = { SnackbarHost(snackbar) },

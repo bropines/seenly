@@ -321,6 +321,8 @@
     <!-- Updates -->
     <string name="close">Закрыть</string>
     <string name="settings_section_updates">Обновления</string>
+    <string name="settings_section_about_updates">О приложении и обновления</string>
+    <string name="home_about">О Seenly и обновления</string>
     <string name="update_check">Проверить обновления</string>
     <string name="update_checking">Проверяю…</string>
     <string name="update_installed">Установлена версия %1$s</string>
@@ -529,6 +531,8 @@
     <string name="haptics_desc">Короткий отклик на нажатия, щелчки и свайпы</string>
     <string name="tabs_experiment">Вкладки вместо чипсов</string>
     <string name="tabs_experiment_desc">Эксперимент. Выбор из нескольких значений и режимы просмотрщика выглядят как вкладки с бегущей полосой</string>
+    <string name="help_expand">Подробнее</string>
+    <string name="help_collapse">Свернуть</string>
     <string name="viewer_buttons">Кнопки просмотрщика</string>
     <string name="viewer_buttons_side">Край</string>
     <string name="viewer_buttons_right">Справа</string>

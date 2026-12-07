@@ -175,6 +175,7 @@ import io.github.bropines.lens.app.ui.components.iconPop
 import io.github.bropines.lens.app.ui.components.rememberIconPop
 import io.github.bropines.lens.app.ui.components.rememberTap
 import io.github.bropines.lens.app.ui.components.LocalTabs
+import io.github.bropines.lens.app.ui.components.HelpText
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Tab
 import io.github.bropines.lens.app.data.TextTranslator
@@ -1371,8 +1372,9 @@ private fun ViewerBottomPanel(
                 )
             }
             if (searchMode) {
-                Text(
+                HelpText(
                     stringResource(Res.string.viewer_search_hint),
+                    lines = 1,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 4.dp),
