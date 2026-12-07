@@ -64,6 +64,7 @@ import io.github.bropines.lens.app.data.ViewerButton
 import io.github.bropines.lens.app.data.ViewerButtons
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -279,17 +280,24 @@ private fun OverlayPage(settings: AppSettings, update: Update, onBack: () -> Uni
     val o = settings.overlay
     fun overlay(transform: (OverlayPrefs) -> OverlayPrefs) = update { it.copy(overlay = transform(it.overlay)) }
     val auto = stringResource(Res.string.auto)
+    // One preview that moves between the pinned place and the list with everything it holds
+    // (the sample, the laid-out translation): pinning does not build it again, so nothing blinks.
+    val preview = remember {
+        movableContentOf { s: AppSettings, pinned: Boolean ->
+            OverlayPreview(s, pinned) { on -> update { it.copy(previewPinned = on) } }
+        }
+    }
     SettingsScaffold(
         title = stringResource(Res.string.settings_section_overlay_style),
         subtitle = layoutLabel(settings.readingLayout) + " · ${(o.textScale * 100).roundToInt()}%",
         onBack = onBack,
         pinned = if (settings.previewPinned) {
-            { OverlayPreview(settings, pinned = true) { on -> update { it.copy(previewPinned = on) } } }
+            { preview(settings, true) }
         } else {
             null
         },
     ) {
-        if (!settings.previewPinned) OverlayPreview(settings, pinned = false) { on -> update { it.copy(previewPinned = on) } }
+        if (!settings.previewPinned) preview(settings, false)
 
         SettingsCard(stringResource(Res.string.settings_section_overlay)) {
             ChipChoice(
@@ -592,9 +600,6 @@ private fun AppPage(graph: AppGraph, onOpen: (Route) -> Unit, onBack: () -> Unit
                 }
             }
             Setting(Icons.Rounded.Download, stringResource(Res.string.settings_import), stringResource(Res.string.settings_import_desc)) { importer.launch() }
-        }
-        SettingsCard {
-            Setting(Icons.Rounded.Info, stringResource(Res.string.about_title), stringResource(Res.string.settings_about_desc)) { onOpen(Route.About) }
         }
     }
 

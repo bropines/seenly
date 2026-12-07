@@ -110,11 +110,9 @@ fun HomeScreen(
         settings.lastFolder?.let { runCatching { Json.decodeFromString(PlatformFileSerializer, it) }.getOrNull() }
     }
 
-    // One line until asked for the rest: the home screen should fit without scrolling.
     val hint: @Composable () -> Unit = {
-        HelpText(
+        Text(
             stringResource(Res.string.home_share_hint),
-            lines = 1,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

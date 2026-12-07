@@ -436,7 +436,7 @@
     <string name="settings_setup_offline">Только на устройстве</string>
     <string name="settings_section_overlay_style">Наложение и стиль</string>
     <string name="settings_section_refine">Построчный текст</string>
-    <string name="settings_app_summary">Резервная копия, о приложении</string>
+    <string name="settings_app_summary">Резервная копия настроек</string>
     <string name="settings_languages">Языки</string>
     <string name="settings_layout">Раскладка</string>
     <string name="settings_theme">Тема</string>

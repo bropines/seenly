@@ -111,7 +111,7 @@ internal fun OverlayPreview(settings: AppSettings, pinned: Boolean, onPin: (Bool
                 state = state,
                 mode = if (original) OverlayMode.Original else OverlayMode.Translated,
                 style = style,
-                modifier = Modifier.fillMaxWidth().then(if (pinned) Modifier.heightIn(max = 220.dp) else Modifier).clip(MaterialTheme.shapes.medium),
+                modifier = Modifier.fillMaxWidth().heightIn(max = 220.dp).clip(MaterialTheme.shapes.medium),
             )
         }
         ChipRow(
@@ -134,7 +134,7 @@ internal fun OverlayPreview(settings: AppSettings, pinned: Boolean, onPin: (Bool
                 }
             },
         ) { sample = it }
-        if (!pinned) Footnote(stringResource(Res.string.preview_hint), Modifier.padding(bottom = 8.dp))
+        Footnote(stringResource(Res.string.preview_hint), Modifier.padding(bottom = 8.dp))
     }
 }
 

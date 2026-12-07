@@ -45,6 +45,9 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -93,15 +96,47 @@ fun AboutScreen(
         LicencesScreen(onBack = { licences = false })
         return
     }
-    val scope = rememberCoroutineScope()
-    fun prefs(transform: (UpdatePrefs) -> UpdatePrefs) = scope.launch { repository.update { it.copy(updates = transform(it.updates)) } }
     Scaffold(
         topBar = { AppTopBar(stringResource(Res.string.about_title), stringResource(Res.string.about_version, services.appVersion), onBack) },
     ) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
+        ) { AboutContent(services, updates, repository, settings, onLicences = { licences = true }) }
+    }
+}
+
+/**
+ * About as TailSocks shows it: a sheet that rises from the bottom over whatever opened it (the
+ * ⓘ on the home screen, the Settings tile), and goes back down with a swipe.
+ */
+@Composable
+fun AboutSheet(
+    services: PlatformServices,
+    updates: UpdateController,
+    repository: SettingsRepository,
+    settings: AppSettings,
+    onLicences: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)) {
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) { AboutContent(services, updates, repository, settings, onLicences) }
+    }
+}
+
+@Composable
+private fun AboutContent(
+    services: PlatformServices,
+    updates: UpdateController,
+    repository: SettingsRepository,
+    settings: AppSettings,
+    onLicences: () -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    fun prefs(transform: (UpdatePrefs) -> UpdatePrefs) = scope.launch { repository.update { it.copy(updates = transform(it.updates)) } }
             UpdateCard(services, updates)
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
@@ -130,12 +165,10 @@ fun AboutScreen(
             }
             Block(Icons.Rounded.Code, stringResource(Res.string.about_source)) {
                 Text(stringResource(Res.string.about_author))
-                FilledTonalButton(onClick = { licences = true }, modifier = Modifier.fillMaxWidth()) {
+                FilledTonalButton(onClick = onLicences, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(Res.string.about_licences_button))
                 }
             }
-        }
-    }
 }
 
 /**
@@ -295,7 +328,7 @@ private fun Block(icon: ImageVector, title: String, content: @Composable () -> U
 }
 
 @Composable
-private fun LicencesScreen(onBack: () -> Unit) {
+fun LicencesScreen(onBack: () -> Unit) {
     val libraries by produceLibraries { Res.readBytes("files/aboutlibraries.json").decodeToString() }
     Scaffold(
         topBar = { AppTopBar(stringResource(Res.string.licences_title), onBack = onBack) },

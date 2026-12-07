@@ -178,8 +178,8 @@ import io.github.bropines.lens.app.ui.components.LocalTabs
 import io.github.bropines.lens.app.ui.settings.StyleEditorSheet
 import androidx.compose.material.icons.rounded.Palette
 import io.github.bropines.lens.app.ui.components.HelpText
-import androidx.compose.material3.PrimaryTabRow
-import androidx.compose.material3.Tab
+import io.github.bropines.lens.app.ui.components.SlidingTabs
+import io.github.bropines.lens.app.ui.components.TabItem
 import io.github.bropines.lens.app.data.TextTranslator
 import io.github.bropines.lens.app.ui.gallery.HeroFlight
 import io.github.bropines.lens.app.ui.gallery.LocalHeroRegistry
@@ -189,6 +189,7 @@ import io.github.bropines.lens.app.ui.gallery.dragWindow
 import io.github.bropines.lens.app.ui.gallery.heroFrame
 import io.github.bropines.lens.app.ui.gallery.scaledAboutCenter
 import io.github.bropines.lens.overlay.OverlayMode
+import io.github.bropines.lens.overlay.TranslatedImage
 import io.github.bropines.lens.overlay.OverlayStyle
 import io.github.bropines.lens.overlay.rememberTextSelectionState
 import io.github.bropines.lens.overlay.renderTranslatedBitmap
@@ -999,7 +1000,23 @@ fun ViewerScreen(
     }
 
     if (editingStyle) {
-        StyleEditorSheet(settings, update = vm::updateSettings, onDismiss = { editingStyle = false })
+        val shown = renders[pager.currentPage]
+        StyleEditorSheet(
+            settings,
+            update = vm::updateSettings,
+            onDismiss = { editingStyle = false },
+            preview = shown?.let { render ->
+                {
+                    TranslatedImage(
+                        image = render.bitmap,
+                        state = render.overlay,
+                        mode = OverlayMode.Translated,
+                        style = settings.overlayStyle(render.overlay?.result).copy(highlightColor = highlight),
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            },
+        )
     }
 
     choosingArea?.let { index ->
@@ -1340,18 +1357,13 @@ private fun ViewerBottomPanel(
                     mode == OverlayMode.TextBoxes -> 1
                     else -> 0
                 }
-                PrimaryTabRow(selected, containerColor = Color.Transparent) {
-                    tabs.forEachIndexed { index, (label, icon, onClick) ->
-                        Tab(
-                            selected = index == selected,
-                            onClick = { if (index != selected) tap(); onClick() },
-                            text = { Text(label, maxLines = 1) },
-                            icon = { Icon(icon, contentDescription = null) },
-                            selectedContentColor = MaterialTheme.colorScheme.primary,
-                            unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
+                SlidingTabs(
+                    items = tabs.map { (label, icon, _) -> TabItem(label, icon) },
+                    selectedIndex = selected,
+                    onSelect = { index -> if (index != selected) tap(); tabs[index].third() },
+                    modifier = Modifier.fillMaxWidth(),
+                    height = 44.dp,
+                )
             } else
             // What is shown over the image: three labelled, connected choices.
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {

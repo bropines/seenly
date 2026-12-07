@@ -53,6 +53,8 @@ import io.github.bropines.lens.app.data.GalleryOrigin
 import io.github.bropines.lens.app.data.ViewMode
 import io.github.bropines.lens.app.ui.camera.CameraScreen
 import io.github.bropines.lens.app.ui.about.AboutScreen
+import io.github.bropines.lens.app.ui.about.AboutSheet
+import io.github.bropines.lens.app.ui.about.LicencesScreen
 import io.github.bropines.lens.app.ui.settings.SettingsPage
 import io.github.bropines.lens.app.ui.settings.SettingsPageScreen
 import io.github.bropines.lens.app.ui.settings.TranslatorsScreen
@@ -80,7 +82,9 @@ sealed interface Route {
     /** The tabs with the dock. */
     data object Main : Route
     data object Camera : Route
+    /** About and updates: opened as a sheet over the screen, not pushed (see LensApp). */
     data object About : Route
+    data object Licences : Route
     data object Translators : Route
     data object OnDevice : Route
     data object Account : Route
@@ -137,7 +141,7 @@ private val BackStackSaver = listSaver<SnapshotStateList<Route>, String>(
         val routes = names.mapNotNull { name ->
             when {
                 name.startsWith("Settings:") -> SettingsPage.entries.firstOrNull { it.name == name.removePrefix("Settings:") }?.let { Route.Settings(it) }
-                else -> listOf(Route.Main, Route.Camera, Route.About, Route.Translators, Route.OnDevice, Route.Account, Route.GoogleSignIn)
+                else -> listOf(Route.Main, Route.Camera, Route.About, Route.Licences, Route.Translators, Route.OnDevice, Route.Account, Route.GoogleSignIn)
                     .firstOrNull { it::class.simpleName == name }
             }
         }
@@ -175,6 +179,9 @@ fun LensApp(graph: AppGraph, incoming: Flow<Incoming> = emptyFlow()) {
     // Where the thumbnails on screen are, for pictures to fly between them and the viewer.
     val heroes = remember { HeroRegistry() }
     fun pop() { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) }
+    // About rises as a sheet over whatever asked for it, the way TailSocks has it.
+    var about by rememberSaveable { mutableStateOf(false) }
+    fun open(route: Route) { if (route == Route.About) about = true else backStack.add(route) }
 
     LaunchedEffect(incoming) {
         incoming.collect { graph.gallery.openFiles(it.files, mode = it.mode, fromOutside = true) }
@@ -231,15 +238,17 @@ fun LensApp(graph: AppGraph, incoming: Flow<Incoming> = emptyFlow()) {
                         // Opening a gallery is what shows the viewer.
                         onOpenViewer = {},
                         onOpenCamera = { backStack.add(Route.Camera) },
-                        onOpen = { backStack.add(it) },
+                        onOpen = ::open,
                         // An old scan is its own stored result: opening it costs no request.
                         onOpenHistory = { entry -> graph.gallery.openHistory(listOf(entry), 0) },
                     )
                 }
                 entry<Route.Settings> { route ->
-                    SettingsPageScreen(route.page, graph, settings, onOpen = { backStack.add(it) }, onBack = ::pop)
+                    SettingsPageScreen(route.page, graph, settings, onOpen = ::open, onBack = ::pop)
                 }
+                // A back stack saved before About became a sheet: the page, once more.
                 entry<Route.About> { AboutScreen(graph.services, graph.updates, graph.settings, settings, onBack = ::pop) }
+                entry<Route.Licences> { LicencesScreen(onBack = ::pop) }
                 entry<Route.Translators> { TranslatorsScreen(graph.settings, settings, graph.translator, onBack = ::pop) }
                 entry<Route.OnDevice> {
                     graph.services.onDevice?.let { OnDeviceScreen(graph.settings, settings, it, onBack = ::pop) }
@@ -296,6 +305,13 @@ fun LensApp(graph: AppGraph, incoming: Flow<Incoming> = emptyFlow()) {
                 // A picture another app handed over: done with it, back to that app, not to Seenly's home.
                 if (open.fromOutside) graph.services.returnToCaller()
             })
+        }
+        if (about) {
+            AboutSheet(
+                graph.services, graph.updates, graph.settings, settings,
+                onLicences = { about = false; backStack.add(Route.Licences) },
+                onDismiss = { about = false },
+            )
         }
         }
         }

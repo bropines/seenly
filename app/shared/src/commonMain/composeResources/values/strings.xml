@@ -431,7 +431,7 @@
     <string name="settings_setup_offline">On-device only</string>
     <string name="settings_section_overlay_style">Overlay &amp; style</string>
     <string name="settings_section_refine">Line-by-line text</string>
-    <string name="settings_app_summary">Backup, about</string>
+    <string name="settings_app_summary">Settings backup</string>
     <string name="settings_languages">Languages</string>
     <string name="settings_layout">Layout</string>
     <string name="settings_theme">Theme</string>

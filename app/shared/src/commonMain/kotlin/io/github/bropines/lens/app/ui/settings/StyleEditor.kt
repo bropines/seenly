@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -71,6 +73,11 @@ fun StyleEditorSheet(
     settings: AppSettings,
     update: (transform: (AppSettings) -> AppSettings) -> Unit,
     onDismiss: () -> Unit,
+    /**
+     * The page being styled, drawn with the current look: it rides at the top of the sheet, so
+     * the picture comes along wherever the sheet is pulled and never hides under it.
+     */
+    preview: (@Composable () -> Unit)? = null,
 ) {
     val o = settings.overlay
     fun overlay(transform: (OverlayPrefs) -> OverlayPrefs) = update { it.copy(overlay = transform(it.overlay)) }
@@ -82,6 +89,17 @@ fun StyleEditorSheet(
         // The page stays as bright as it is: it is what the changes are judged on.
         scrimColor = Color.Transparent,
     ) {
+        if (preview != null) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(260.dp)
+                    .padding(horizontal = 16.dp)
+                    .clip(MaterialTheme.shapes.large)
+                    .background(Color.Black),
+                contentAlignment = Alignment.Center,
+            ) { preview() }
+        }
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
