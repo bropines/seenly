@@ -164,6 +164,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import io.github.bropines.lens.app.data.GalleryOrigin
 import io.github.bropines.lens.app.data.ViewMode
+import io.github.bropines.lens.app.data.ViewerButton
+import androidx.compose.foundation.border
 import io.github.bropines.lens.app.data.sameLanguage
 import io.github.bropines.lens.app.data.ReadingLayout
 import io.github.bropines.lens.app.platform.PlatformServices
@@ -900,30 +902,41 @@ fun ViewerScreen(
                             .padding(top = 20.dp)
                             .then(if (compact) Modifier.navigationBarsPadding() else Modifier),
                     ) {
-                        // The picture's own buttons stand in a column at the right edge, the eye lowest,
-                        // nearest the thumb: the language pair below gets the whole width.
+                        // The picture's own buttons stand in a column at one edge (the right unless
+                        // chosen otherwise), in the chosen order, the last nearest the thumb: the
+                        // language pair below gets the whole width.
+                        val buttons = settings.viewerButtons
                         Column(
-                            Modifier.align(Alignment.End).padding(end = 12.dp, bottom = 8.dp),
+                            Modifier
+                                .align(if (buttons.left) Alignment.Start else Alignment.End)
+                                .padding(start = if (buttons.left) 12.dp else 0.dp, end = if (buttons.left) 0.dp else 12.dp, bottom = 8.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            // Fold the panel away, or bring it back; the choice is remembered.
-                            PictureButton(
-                                onClick = { vm.setCompact(!compact) },
-                                icon = if (compact) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
-                                contentDescription = stringResource(if (compact) Res.string.viewer_panel_expand else Res.string.viewer_panel_collapse),
-                            )
-                            if (chooseArea != null) {
-                                PictureButton(chooseArea, Icons.Rounded.Crop, stringResource(Res.string.viewer_area))
+                            for (button in buttons.sorted) {
+                                when (button) {
+                                    // Fold the panel away, or bring it back; the choice is remembered.
+                                    ViewerButton.Fold -> PictureButton(
+                                        onClick = { vm.setCompact(!compact) },
+                                        icon = if (compact) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                                        contentDescription = stringResource(if (compact) Res.string.viewer_panel_expand else Res.string.viewer_panel_collapse),
+                                        glass = buttons.glass,
+                                    )
+                                    ViewerButton.Area -> if (chooseArea != null) {
+                                        PictureButton(chooseArea, Icons.Rounded.Crop, stringResource(Res.string.viewer_area), buttons.glass)
+                                    }
+                                    // A sideways photo reads badly: turn it upright, a quarter per tap, and it is read again.
+                                    ViewerButton.Rotate ->
+                                        PictureButton(::rotateFront, Icons.AutoMirrored.Rounded.RotateRight, stringResource(Res.string.viewer_rotate), buttons.glass)
+                                    ViewerButton.Eye -> PeekButton(
+                                        hidden = overlayHidden,
+                                        onToggle = { overlayHidden = !overlayHidden; selection.clear() },
+                                        onPeek = { peeking = it },
+                                        size = 56.dp,
+                                        glass = buttons.glass,
+                                    )
+                                }
                             }
-                            // A sideways photo reads badly: turn it upright, a quarter per tap, and it is read again.
-                            PictureButton(::rotateFront, Icons.AutoMirrored.Rounded.RotateRight, stringResource(Res.string.viewer_rotate))
-                            PeekButton(
-                                hidden = overlayHidden,
-                                onToggle = { overlayHidden = !overlayHidden; selection.clear() },
-                                onPeek = { peeking = it },
-                                size = 56.dp,
-                            )
                         }
                         AnimatedVisibility(!compact && items.size > 1) { filmstrip() }
                         // Thumb row: the language pair, across the whole width, right above the panel.
@@ -1084,6 +1097,8 @@ private fun PeekButton(
     size: Dp = 56.dp,
     /** Over the bare picture: see-through until it is acting, so it hides little of the page. */
     translucent: Boolean = false,
+    /** In the column of buttons that let the picture show through. */
+    glass: Boolean = false,
 ) {
     val haptics = LocalHapticFeedback.current
     val toggle by rememberUpdatedState(onToggle)
@@ -1105,11 +1120,12 @@ private fun PeekButton(
             .background(
                 when {
                     held -> MaterialTheme.colorScheme.primary
-                    hidden -> MaterialTheme.colorScheme.primary.copy(alpha = if (translucent) 0.75f else 1f)
+                    hidden -> MaterialTheme.colorScheme.primary.copy(alpha = if (translucent || glass) 0.75f else 1f)
                     translucent -> Color.Black.copy(alpha = 0.35f)
-                    else -> MaterialTheme.colorScheme.secondaryContainer
+                    else -> glassColor(glass)
                 },
             )
+            .glassEdge(glass)
             .semantics(mergeDescendants = true) {
                 role = Role.Switch
                 contentDescription = label
@@ -1533,15 +1549,29 @@ private fun AskAiDialog(hasRegion: Boolean, onDismiss: () -> Unit, onAsk: (Strin
     )
 }
 
+/**
+ * A round button's fill: the tonal colour, or with [glass] the same colour letting the picture
+ * show through, so the column hides less of the page.
+ */
+@Composable
+private fun glassColor(glass: Boolean): Color =
+    MaterialTheme.colorScheme.secondaryContainer.let { if (glass) it.copy(alpha = 0.62f) else it }
+
+/** With [glass], a thin light rim that keeps the see-through button's edge on any page. */
+@Composable
+private fun Modifier.glassEdge(glass: Boolean): Modifier =
+    if (!glass) this else border(1.dp, Color.White.copy(alpha = 0.22f), CircleShape)
+
 /** A round tonal button of the picture's own: a press buzzes and makes the icon jump. */
 @Composable
-private fun PictureButton(onClick: () -> Unit, icon: ImageVector, contentDescription: String) {
+private fun PictureButton(onClick: () -> Unit, icon: ImageVector, contentDescription: String, glass: Boolean = false) {
     val tap = rememberTap()
     val pop = rememberIconPop()
     FilledTonalIconButton(
         onClick = { tap(); pop.pop(); onClick() },
-        modifier = Modifier.size(48.dp),
+        modifier = Modifier.size(48.dp).glassEdge(glass),
         shapes = IconButtonDefaults.shapes(),
+        colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = glassColor(glass)),
     ) {
         Icon(icon, contentDescription = contentDescription, modifier = Modifier.size(24.dp).iconPop(pop))
     }

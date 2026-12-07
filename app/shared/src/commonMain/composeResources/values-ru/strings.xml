@@ -525,6 +525,15 @@
     <string name="search_at_once_desc">Картинка в режиме поиска сразу открывает результаты. Если выключено, видны только точки на найденном: результаты откроются по нажатию на точку или на «Найти». Картинка, отправленная в «Найти», открывает их в любом случае.</string>
     <string name="haptics">Вибрация</string>
     <string name="haptics_desc">Короткий отклик на нажатия, щелчки и свайпы</string>
+    <string name="viewer_buttons">Кнопки просмотрщика</string>
+    <string name="viewer_buttons_side">Край</string>
+    <string name="viewer_buttons_right">Справа</string>
+    <string name="viewer_buttons_left">Слева</string>
+    <string name="viewer_buttons_glass">Полупрозрачные</string>
+    <string name="viewer_buttons_glass_desc">Сквозь круглые кнопки над картинкой видно её саму, по краю тонкая кайма</string>
+    <string name="viewer_buttons_order">Порядок сверху вниз; нижняя ближе всего к пальцу</string>
+    <string name="viewer_button_fold">Свернуть панель</string>
+    <string name="viewer_button_eye">Показать или скрыть перевод</string>
     <string name="account_email">Адрес аккаунта</string>
     <string name="account_email_none">Пока не найден: нужен для подписи запросов к Lens</string>
     <string name="account_email_hint">Lens подписывает запросы адресом аккаунта, как Chrome. Seenly спрашивает его у Google после подключения; если не вышло, впишите его сюда.</string>

@@ -520,6 +520,15 @@
     <string name="search_at_once_desc">A picture opened in search mode goes straight to the results. Off: only the dots on what Lens found; tap one, or Search, to open the results. A picture shared to “Search” opens them either way.</string>
     <string name="haptics">Vibration</string>
     <string name="haptics_desc">A short buzz on presses, snaps and swipes</string>
+    <string name="viewer_buttons">Viewer buttons</string>
+    <string name="viewer_buttons_side">Edge</string>
+    <string name="viewer_buttons_right">Right</string>
+    <string name="viewer_buttons_left">Left</string>
+    <string name="viewer_buttons_glass">See-through</string>
+    <string name="viewer_buttons_glass_desc">The round buttons over the picture let it show through, with a thin rim</string>
+    <string name="viewer_buttons_order">Order, from the top; the last is nearest the thumb</string>
+    <string name="viewer_button_fold">Fold the panel</string>
+    <string name="viewer_button_eye">Show or hide the translation</string>
     <string name="account_email">Account address</string>
     <string name="account_email_none">Not found yet: needed to sign Lens requests</string>
     <string name="account_email_hint">Lens signs requests with the account’s address, as Chrome does. Seenly asks Google for it after you connect; type it here if that did not work.</string>

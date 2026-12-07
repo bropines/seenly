@@ -60,6 +60,8 @@ data class AppSettings(
     val searchAtOnce: Boolean = false,
     /** A short buzz on presses and snaps. */
     val haptics: Boolean = true,
+    /** The viewer's column of round buttons over the picture. */
+    val viewerButtons: ViewerButtons = ViewerButtons(),
     /**
      * With the source on auto, text found to be in [targetLanguage] already is
      * translated into this language instead; null turns that off.
@@ -90,6 +92,23 @@ data class AppSettings(
 }
 
 const val DEFAULT_SECOND_LANGUAGE = "en"
+
+/** One of the viewer's round buttons over the picture. */
+enum class ViewerButton { Fold, Area, Rotate, Eye }
+
+/**
+ * The viewer's round buttons: on which edge they stand, whether they let the picture show
+ * through, and their order from the top; the last one is nearest the thumb.
+ */
+@Serializable
+data class ViewerButtons(
+    val left: Boolean = false,
+    val glass: Boolean = true,
+    val order: List<ViewerButton> = ViewerButton.entries,
+) {
+    /** [order] with every button exactly once, whatever an old or edited file held. */
+    val sorted: List<ViewerButton> get() = (order.distinct() + ViewerButton.entries).distinct()
+}
 
 /** Where links open: a sheet over Seenly (half the screen, can be pulled up), a full tab, or the browser app. */
 enum class LinkOpening { Sheet, Tab, Browser }
@@ -273,6 +292,9 @@ class SettingsRepository(services: PlatformServices) {
             p[START_MODE] = next.startMode?.name.orEmpty()
             p[SEARCH_AT_ONCE] = next.searchAtOnce
             p[HAPTICS] = next.haptics
+            p[BUTTONS_LEFT] = next.viewerButtons.left
+            p[BUTTONS_GLASS] = next.viewerButtons.glass
+            p[BUTTONS_ORDER] = next.viewerButtons.sorted.joinToString(",") { it.name }
             // Empty is "off", set on purpose; no key at all is the default.
             p[SECOND_LANGUAGE] = next.secondLanguage.orEmpty()
             p[SHARE_TARGETS] = ViewMode.entries.filter { it in next.shareTargets }.joinToString(",") { it.name }
@@ -371,6 +393,12 @@ class SettingsRepository(services: PlatformServices) {
         startMode = ViewMode.entries.firstOrNull { it.name == this[START_MODE] },
         searchAtOnce = this[SEARCH_AT_ONCE] ?: false,
         haptics = this[HAPTICS] ?: true,
+        viewerButtons = ViewerButtons(
+            left = this[BUTTONS_LEFT] ?: false,
+            glass = this[BUTTONS_GLASS] ?: true,
+            order = this[BUTTONS_ORDER]?.split(',')?.mapNotNull { name -> ViewerButton.entries.firstOrNull { it.name == name } }
+                ?: ViewerButton.entries,
+        ),
         secondLanguage = (this[SECOND_LANGUAGE] ?: DEFAULT_SECOND_LANGUAGE).ifEmpty { null },
         shareTargets = this[SHARE_TARGETS]?.split(',')?.mapNotNull { name -> ViewMode.entries.firstOrNull { it.name == name } }?.toSet()
             ?: ViewMode.entries.toSet(),
@@ -432,6 +460,9 @@ class SettingsRepository(services: PlatformServices) {
         val START_MODE = stringPreferencesKey("start_view_mode")
         val SEARCH_AT_ONCE = booleanPreferencesKey("search_at_once")
         val HAPTICS = booleanPreferencesKey("haptics")
+        val BUTTONS_LEFT = booleanPreferencesKey("viewer_buttons_left")
+        val BUTTONS_GLASS = booleanPreferencesKey("viewer_buttons_glass")
+        val BUTTONS_ORDER = stringPreferencesKey("viewer_buttons_order")
         val SECOND_LANGUAGE = stringPreferencesKey("second_language")
         val SHARE_TARGETS = stringPreferencesKey("share_targets")
         val SCREEN_AUTO_START = booleanPreferencesKey("screen_translate_on_start")

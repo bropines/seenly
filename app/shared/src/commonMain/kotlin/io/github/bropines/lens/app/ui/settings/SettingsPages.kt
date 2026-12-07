@@ -45,6 +45,22 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Icon
+import androidx.compose.animation.animateContentSize
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.material.icons.rounded.Opacity
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.SwapHoriz
+import androidx.compose.material.icons.automirrored.rounded.RotateRight
+import io.github.bropines.lens.app.data.ViewerButton
+import io.github.bropines.lens.app.data.ViewerButtons
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -417,6 +433,7 @@ private fun AppearancePage(settings: AppSettings, update: Update, onBack: () -> 
                 stringResource(Res.string.haptics_desc), settings.haptics,
             ) { on -> update { it.copy(haptics = on) } }
         }
+        ViewerButtonsCard(settings.viewerButtons) { next -> update { it.copy(viewerButtons = next) } }
         SettingsCard {
             // The app's own language. English and Russian are named natively, so each reads right whatever is chosen.
             ChipChoice(
@@ -430,6 +447,64 @@ private fun AppearancePage(settings: AppSettings, update: Update, onBack: () -> 
             ) { v -> update { it.copy(uiLanguage = v) } }
         }
     }
+}
+
+/** The viewer's round buttons: which edge, see-through or solid, and their order from the top. */
+@Composable
+private fun ViewerButtonsCard(buttons: ViewerButtons, onChange: (ViewerButtons) -> Unit) {
+    SettingsCard(stringResource(Res.string.viewer_buttons)) {
+        ChipChoice(
+            Icons.Rounded.SwapHoriz,
+            stringResource(Res.string.viewer_buttons_side),
+            listOf(false to stringResource(Res.string.viewer_buttons_right), true to stringResource(Res.string.viewer_buttons_left)),
+            buttons.left,
+        ) { onChange(buttons.copy(left = it)) }
+        Toggle(
+            Icons.Rounded.Opacity, stringResource(Res.string.viewer_buttons_glass),
+            stringResource(Res.string.viewer_buttons_glass_desc), buttons.glass,
+        ) { onChange(buttons.copy(glass = it)) }
+        Text(
+            stringResource(Res.string.viewer_buttons_order),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 16.dp, top = 8.dp),
+        )
+        val order = buttons.sorted
+        order.forEachIndexed { index, button ->
+            fun move(by: Int) = onChange(buttons.copy(order = order.toMutableList().apply { add(index + by, removeAt(index)) }))
+            ListItem(
+                headlineContent = { Text(stringResource(viewerButtonLabel(button))) },
+                leadingContent = { SettingIcon(viewerButtonIcon(button)) },
+                trailingContent = {
+                    Row {
+                        IconButton(onClick = { move(-1) }, enabled = index > 0) {
+                            Icon(Icons.Rounded.KeyboardArrowUp, contentDescription = stringResource(Res.string.move_up))
+                        }
+                        IconButton(onClick = { move(1) }, enabled = index < order.lastIndex) {
+                            Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = stringResource(Res.string.move_down))
+                        }
+                    }
+                },
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                // The order moves with a short glide instead of a jump.
+                modifier = Modifier.animateContentSize(),
+            )
+        }
+    }
+}
+
+private fun viewerButtonLabel(button: ViewerButton) = when (button) {
+    ViewerButton.Fold -> Res.string.viewer_button_fold
+    ViewerButton.Area -> Res.string.viewer_area
+    ViewerButton.Rotate -> Res.string.viewer_rotate
+    ViewerButton.Eye -> Res.string.viewer_button_eye
+}
+
+private fun viewerButtonIcon(button: ViewerButton): ImageVector = when (button) {
+    ViewerButton.Fold -> Icons.Rounded.ExpandMore
+    ViewerButton.Area -> Icons.Rounded.Crop
+    ViewerButton.Rotate -> Icons.AutoMirrored.Rounded.RotateRight
+    ViewerButton.Eye -> Icons.Rounded.Visibility
 }
 
 /** The updater: whether it asks on its own, which channel, and the check itself. */
