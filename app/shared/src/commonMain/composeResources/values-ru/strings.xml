@@ -527,6 +527,8 @@
     <string name="search_at_once_desc">Картинка в режиме поиска сразу открывает результаты. Если выключено, видны только точки на найденном: результаты откроются по нажатию на точку или на «Найти». Картинка, отправленная в «Найти», открывает их в любом случае.</string>
     <string name="haptics">Вибрация</string>
     <string name="haptics_desc">Короткий отклик на нажатия, щелчки и свайпы</string>
+    <string name="tabs_experiment">Вкладки вместо чипсов</string>
+    <string name="tabs_experiment_desc">Эксперимент. Выбор из нескольких значений и режимы просмотрщика выглядят как вкладки с бегущей полосой</string>
     <string name="viewer_buttons">Кнопки просмотрщика</string>
     <string name="viewer_buttons_side">Край</string>
     <string name="viewer_buttons_right">Справа</string>

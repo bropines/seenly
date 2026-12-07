@@ -174,6 +174,9 @@ import io.github.bropines.lens.app.ui.components.LanguageBar
 import io.github.bropines.lens.app.ui.components.iconPop
 import io.github.bropines.lens.app.ui.components.rememberIconPop
 import io.github.bropines.lens.app.ui.components.rememberTap
+import io.github.bropines.lens.app.ui.components.LocalTabs
+import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.Tab
 import io.github.bropines.lens.app.data.TextTranslator
 import io.github.bropines.lens.app.ui.gallery.HeroFlight
 import io.github.bropines.lens.app.ui.gallery.LocalHeroRegistry
@@ -1313,6 +1316,32 @@ private fun ViewerBottomPanel(
             if (side) Modifier else Modifier.navigationBarsPadding().padding(horizontal = 12.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            // The experimental look: the same three as tabs with icons under a sliding indicator.
+            if (LocalTabs.current) {
+                val tap = rememberTap()
+                val tabs = listOf(
+                    Triple(stringResource(Res.string.translation), Icons.Rounded.Translate) { onMode(OverlayMode.Translated) },
+                    Triple(stringResource(Res.string.tab_text), Icons.Rounded.TextFields) { onMode(OverlayMode.TextBoxes) },
+                    Triple(stringResource(Res.string.viewer_mode_search), Icons.Rounded.ImageSearch, onSearchMode),
+                )
+                val selected = when {
+                    searchMode -> 2
+                    mode == OverlayMode.TextBoxes -> 1
+                    else -> 0
+                }
+                PrimaryTabRow(selected, containerColor = Color.Transparent) {
+                    tabs.forEachIndexed { index, (label, icon, onClick) ->
+                        Tab(
+                            selected = index == selected,
+                            onClick = { if (index != selected) tap(); onClick() },
+                            text = { Text(label, maxLines = 1) },
+                            icon = { Icon(icon, contentDescription = null) },
+                            selectedContentColor = MaterialTheme.colorScheme.primary,
+                            unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            } else
             // What is shown over the image: three labelled, connected choices.
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
                 // The original is the eye in the top bar, not a mode: it works over any of these.

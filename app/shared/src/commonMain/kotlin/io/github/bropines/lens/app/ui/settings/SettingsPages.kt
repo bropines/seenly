@@ -11,6 +11,7 @@ import androidx.compose.material.icons.automirrored.rounded.FormatAlignLeft
 import androidx.compose.material.icons.rounded.AutoFixHigh
 import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.Vibration
+import androidx.compose.material.icons.rounded.Tab
 import androidx.compose.material.icons.rounded.Crop
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.ImageSearch
@@ -437,6 +438,10 @@ private fun AppearancePage(settings: AppSettings, update: Update, onBack: () -> 
                 Icons.Rounded.Vibration, stringResource(Res.string.haptics),
                 stringResource(Res.string.haptics_desc), settings.haptics,
             ) { on -> update { it.copy(haptics = on) } }
+            Toggle(
+                Icons.Rounded.Tab, stringResource(Res.string.tabs_experiment),
+                stringResource(Res.string.tabs_experiment_desc), settings.tabs,
+            ) { on -> update { it.copy(tabs = on) } }
         }
         ViewerButtonsCard(settings.viewerButtons) { next -> update { it.copy(viewerButtons = next) } }
         SettingsCard {

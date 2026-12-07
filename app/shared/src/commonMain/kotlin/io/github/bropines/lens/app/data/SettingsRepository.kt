@@ -64,6 +64,8 @@ data class AppSettings(
     val viewerButtons: ViewerButtons = ViewerButtons(),
     /** The overlay page's preview held at the top while its settings scroll under it. */
     val previewPinned: Boolean = true,
+    /** Experimental: choices between a few values as tabs instead of chips. */
+    val tabs: Boolean = false,
     /**
      * With the source on auto, text found to be in [targetLanguage] already is
      * translated into this language instead; null turns that off.
@@ -296,6 +298,7 @@ class SettingsRepository(services: PlatformServices) {
             p[HAPTICS] = next.haptics
             p[BUTTONS_LEFT] = next.viewerButtons.left
             p[PREVIEW_PINNED] = next.previewPinned
+            p[TABS] = next.tabs
             p[BUTTONS_GLASS] = next.viewerButtons.glass
             p[BUTTONS_ORDER] = next.viewerButtons.sorted.joinToString(",") { it.name }
             // Empty is "off", set on purpose; no key at all is the default.
@@ -397,6 +400,7 @@ class SettingsRepository(services: PlatformServices) {
         searchAtOnce = this[SEARCH_AT_ONCE] ?: false,
         haptics = this[HAPTICS] ?: true,
         previewPinned = this[PREVIEW_PINNED] ?: true,
+        tabs = this[TABS] ?: false,
         viewerButtons = ViewerButtons(
             left = this[BUTTONS_LEFT] ?: false,
             glass = this[BUTTONS_GLASS] ?: true,
@@ -466,6 +470,7 @@ class SettingsRepository(services: PlatformServices) {
         val HAPTICS = booleanPreferencesKey("haptics")
         val BUTTONS_LEFT = booleanPreferencesKey("viewer_buttons_left")
         val PREVIEW_PINNED = booleanPreferencesKey("overlay_preview_pinned")
+        val TABS = booleanPreferencesKey("experimental_tabs")
         val BUTTONS_GLASS = booleanPreferencesKey("viewer_buttons_glass")
         val BUTTONS_ORDER = stringPreferencesKey("viewer_buttons_order")
         val SECOND_LANGUAGE = stringPreferencesKey("second_language")

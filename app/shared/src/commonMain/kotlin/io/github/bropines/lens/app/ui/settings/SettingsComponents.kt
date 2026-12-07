@@ -16,6 +16,8 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import io.github.bropines.lens.app.ui.components.isWide
+import io.github.bropines.lens.app.ui.components.ChoiceTabs
+import io.github.bropines.lens.app.ui.components.LocalTabs
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -252,6 +254,10 @@ internal fun <T> ChipRow(
     trailing: @Composable () -> Unit = {},
     onSelect: (T) -> Unit,
 ) {
+    if (LocalTabs.current) {
+        ChoiceTabs(options, selected, inset, trailing = { trailing() }, onSelect = onSelect)
+        return
+    }
     Row(
         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).then(inset),
         horizontalArrangement = Arrangement.spacedBy(8.dp),

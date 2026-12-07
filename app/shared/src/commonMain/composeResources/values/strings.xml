@@ -522,6 +522,8 @@
     <string name="search_at_once_desc">A picture opened in search mode goes straight to the results. Off: only the dots on what Lens found; tap one, or Search, to open the results. A picture shared to “Search” opens them either way.</string>
     <string name="haptics">Vibration</string>
     <string name="haptics_desc">A short buzz on presses, snaps and swipes</string>
+    <string name="tabs_experiment">Tabs instead of chips</string>
+    <string name="tabs_experiment_desc">Experimental. Choices between a few values, and the viewer’s modes, as tabs under a sliding line</string>
     <string name="viewer_buttons">Viewer buttons</string>
     <string name="viewer_buttons_side">Edge</string>
     <string name="viewer_buttons_right">Right</string>

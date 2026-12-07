@@ -45,6 +45,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedback
+import io.github.bropines.lens.app.ui.components.LocalTabs
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import io.github.bropines.lens.app.data.GalleryItem
@@ -195,7 +196,11 @@ fun LensApp(graph: AppGraph, incoming: Flow<Incoming> = emptyFlow()) {
         // With haptics off, every buzz in the app, the motion pieces' too, goes nowhere.
         val haptics = LocalHapticFeedback.current
         val appHaptics = remember(haptics, settings.haptics) { if (settings.haptics) haptics else NoHaptics }
-        CompositionLocalProvider(LocalHeroRegistry provides heroes, LocalHapticFeedback provides appHaptics) {
+        CompositionLocalProvider(
+            LocalHeroRegistry provides heroes,
+            LocalHapticFeedback provides appHaptics,
+            LocalTabs provides settings.tabs,
+        ) {
         Box(Modifier.fillMaxSize()) {
         NavDisplay(
             backStack = backStack,
