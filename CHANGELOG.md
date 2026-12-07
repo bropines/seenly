@@ -6,6 +6,8 @@ A release's notes on GitHub are its section here, under the highlights in `docs/
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-07
+
 ### Fixed
 
 - The status bar's icons no longer turn dark over the dark theme while the phone's own theme is light, after the screen-capture consent or another window over the app.
