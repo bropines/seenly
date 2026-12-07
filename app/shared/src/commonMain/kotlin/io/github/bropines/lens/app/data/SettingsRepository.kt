@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.coroutines.flow.map
@@ -66,6 +67,8 @@ data class AppSettings(
     val previewPinned: Boolean = true,
     /** Experimental: choices between a few values as tabs instead of chips. */
     val tabs: Boolean = false,
+    /** The overlay looks saved by name, for manga and the like. */
+    val stylePresets: List<StylePreset> = emptyList(),
     /**
      * With the source on auto, text found to be in [targetLanguage] already is
      * translated into this language instead; null turns that off.
@@ -241,6 +244,18 @@ data class OverlayPrefs(
     val growFromLineStart: RefineChoice = RefineChoice.Auto,
     /** Line by line: paragraphs of several lines are re-wrapped as one block, as in manga. */
     val reflowDense: RefineChoice = RefineChoice.Auto,
+    /** The translation's colour (ARGB); null keeps what Lens and the picture give. */
+    val textColor: Int? = null,
+    /** The colour over the original text (ARGB); null keeps the bubble's own. */
+    val fillColor: Int? = null,
+)
+
+/** A named look for the overlay, saved from the viewer's style editor and put back with a tap. */
+@Serializable
+data class StylePreset(
+    val name: String,
+    val layout: ReadingLayout,
+    val overlay: OverlayPrefs,
 )
 
 /** A layout refinement: decided per paragraph from its shape, always, or never. */
@@ -320,6 +335,9 @@ class SettingsRepository(services: PlatformServices) {
             p[UNIFORM_SIZE] = next.overlay.uniformLineSize.name
             p[GROW_FROM_START] = next.overlay.growFromLineStart.name
             p[REFLOW_DENSE] = next.overlay.reflowDense.name
+            if (next.overlay.textColor != null) p[TEXT_COLOR] = next.overlay.textColor else p.remove(TEXT_COLOR)
+            if (next.overlay.fillColor != null) p[FILL_COLOR] = next.overlay.fillColor else p.remove(FILL_COLOR)
+            p[STYLE_PRESETS] = json.encodeToString(ListSerializer(StylePreset.serializer()), next.stylePresets)
             p[TRANSLATORS] = json.encodeToString(TranslatorPrefs.serializer(), next.translators)
             p[UPDATE_AUTO] = next.updates.autoCheck
             p[UPDATE_BETA] = next.updates.beta
@@ -401,6 +419,9 @@ class SettingsRepository(services: PlatformServices) {
         haptics = this[HAPTICS] ?: true,
         previewPinned = this[PREVIEW_PINNED] ?: true,
         tabs = this[TABS] ?: false,
+        stylePresets = this[STYLE_PRESETS]
+            ?.let { runCatching { json.decodeFromString(ListSerializer(StylePreset.serializer()), it) }.getOrNull() }
+            .orEmpty(),
         viewerButtons = ViewerButtons(
             left = this[BUTTONS_LEFT] ?: false,
             glass = this[BUTTONS_GLASS] ?: true,
@@ -429,6 +450,8 @@ class SettingsRepository(services: PlatformServices) {
             uniformLineSize = this[UNIFORM_SIZE].toEnum(RefineChoice.Auto),
             growFromLineStart = this[GROW_FROM_START].toEnum(RefineChoice.Auto),
             reflowDense = this[REFLOW_DENSE].toEnum(RefineChoice.Auto),
+            textColor = this[TEXT_COLOR],
+            fillColor = this[FILL_COLOR],
         ),
         translators = this[TRANSLATORS]
             ?.let { runCatching { json.decodeFromString(TranslatorPrefs.serializer(), it) }.getOrNull() }
@@ -492,6 +515,9 @@ class SettingsRepository(services: PlatformServices) {
         val UNIFORM_SIZE = stringPreferencesKey("overlay_uniform_size")
         val GROW_FROM_START = stringPreferencesKey("overlay_grow_from_start")
         val REFLOW_DENSE = stringPreferencesKey("overlay_reflow_dense")
+        val TEXT_COLOR = intPreferencesKey("overlay_text_color")
+        val FILL_COLOR = intPreferencesKey("overlay_fill_color")
+        val STYLE_PRESETS = stringPreferencesKey("style_presets")
         val UPDATE_AUTO = booleanPreferencesKey("update_auto_check")
         val UPDATE_BETA = booleanPreferencesKey("update_beta")
         val LOCAL_FALLBACK = booleanPreferencesKey("on_device_fallback")

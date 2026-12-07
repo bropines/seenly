@@ -175,6 +175,8 @@ import io.github.bropines.lens.app.ui.components.iconPop
 import io.github.bropines.lens.app.ui.components.rememberIconPop
 import io.github.bropines.lens.app.ui.components.rememberTap
 import io.github.bropines.lens.app.ui.components.LocalTabs
+import io.github.bropines.lens.app.ui.settings.StyleEditorSheet
+import androidx.compose.material.icons.rounded.Palette
 import io.github.bropines.lens.app.ui.components.HelpText
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Tab
@@ -256,6 +258,8 @@ fun ViewerScreen(
     var zoomed by remember { mutableStateOf(false) }
     var searchMode by rememberSaveable { mutableStateOf(startMode == ViewMode.Search || startMode == ViewMode.AskAi) }
     var overlayHidden by rememberSaveable { mutableStateOf(false) }
+    // The style editor over the page: the overlay's look, changed live.
+    var editingStyle by rememberSaveable { mutableStateOf(false) }
     val stale by vm.stale.collectAsState()
     val failed by vm.failed.collectAsState()
     // Codes found in the pictures, by page key and turn; a page without one maps to null once looked at.
@@ -638,6 +642,7 @@ fun ViewerScreen(
                 scope.launch { if (!handedToGoogle(page)) vm.visualSearch(page, services::openUrl) { it.searchImageUrl() } }
             },
             onAskAi = { askAi = true },
+            onStyle = { editingStyle = true },
             result = result,
             canExportImage = canExportImage,
             onCopyOriginal = { result?.let { services.copyText(it.readableText()) } },
@@ -993,6 +998,10 @@ fun ViewerScreen(
     }
     }
 
+    if (editingStyle) {
+        StyleEditorSheet(settings, update = vm::updateSettings, onDismiss = { editingStyle = false })
+    }
+
     choosingArea?.let { index ->
         val shown = renders[index]?.bitmap
         if (shown == null) {
@@ -1302,6 +1311,7 @@ private fun ViewerBottomPanel(
     onSearchMode: () -> Unit,
     onSearchWhole: () -> Unit,
     onAskAi: () -> Unit,
+    onStyle: () -> Unit,
     /** In the side panel of a turned screen: no sheet of its own, the panel is one. */
     side: Boolean = false,
 ) {
@@ -1395,6 +1405,8 @@ private fun ViewerBottomPanel(
                         // To the gallery; sending it somewhere is under Share, with the text or without.
                         ActionChip(Icons.Rounded.Download, stringResource(Res.string.viewer_save), canExportImage, onSaveImage, cell)
                         ActionChip(Icons.Rounded.Share, stringResource(Res.string.share), hasText, onShare, cell)
+                        // The look of the translation, edited over this very page.
+                        ActionChip(Icons.Rounded.Palette, stringResource(Res.string.viewer_style), true, onStyle, cell)
                     }
                     OverlayMode.TextBoxes -> {
                         ActionChip(Icons.Rounded.SelectAll, stringResource(Res.string.select_all), hasText, onSelectAll, cell)

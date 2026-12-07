@@ -133,6 +133,13 @@ public data class OverlayStyle(
      */
     val bubbleShape: Boolean = true,
     /**
+     * The translation's colour (ARGB), over what Lens and the picture suggest; null keeps theirs.
+     * Text that would not stand out from its background is still given the contrasting colour.
+     */
+    val textColor: Int? = null,
+    /** The colour that covers the original text (ARGB), over the bubble's own; null keeps it. */
+    val fillColor: Int? = null,
+    /**
      * Text that was one size in the source is one size in the translation.
      *
      * Within a paragraph set line by line, every line gets the same size, the

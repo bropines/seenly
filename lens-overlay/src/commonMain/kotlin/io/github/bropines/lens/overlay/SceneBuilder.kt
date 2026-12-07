@@ -743,20 +743,28 @@ internal class SceneBuilder(
         var measured: Int? = null
 
         val background: Int by lazy {
-            measured
+            style.fillColor?.let(::opaque)
+                ?: measured
                 ?: block.lines.firstNotNullOfOrNull { it.style?.backgroundColor }?.let(::opaque)
                 ?: (block.box ?: block.boxes.firstOrNull())?.let(::sampleAround)
                 ?: ARGB_WHITE
         }
 
-        fun background(line: BlockLine): Int = line.style?.backgroundColor?.let(::opaque) ?: background
+        fun background(line: BlockLine): Int = style.fillColor?.let(::opaque) ?: line.style?.backgroundColor?.let(::opaque) ?: background
 
-        fun ink(line: BlockLine): Ink = Ink(resolveTextColor(line.style?.textColor, background(line)), background(line))
+        fun ink(line: BlockLine): Ink = background(line).let { bg -> Ink(chosenText(line.style?.textColor, bg), bg) }
 
         /** The ink of the block set as one piece. */
         fun ink(): Ink {
             val styled = block.lines.firstOrNull { it.style?.textColor != null }?.style
-            return Ink(resolveTextColor(styled?.textColor, background), background)
+            return Ink(chosenText(styled?.textColor, background), background)
+        }
+
+        /** The user's colour where it reads on [bg]; else what Lens said, or the contrasting one. */
+        private fun chosenText(lens: Int?, bg: Int): Int {
+            val mine = style.textColor
+            if (mine != null && contrastRatio(mine, bg) >= 1.5) return mine
+            return resolveTextColor(lens, bg)
         }
     }
 
@@ -918,7 +926,8 @@ internal class SceneBuilder(
      *   picture showed one: a fill stops at it.
      */
     private fun erase(block: Block, tone: Tone, whole: Boolean, within: Path?) {
-        when (style.erase) {
+        // A colour of the user's own covers the original evenly: Google's patches would show through it.
+        when (if (style.fillColor != null) EraseMode.Fill else style.erase) {
             EraseMode.Fill -> eraseHull(block.boxes.ifEmpty { listOfNotNull(block.box) }, tone.background, untranslated, within)
             EraseMode.ServerPatch -> for (line in block.lines) {
                 val box = line.box ?: continue

@@ -332,6 +332,11 @@ class ViewerViewModel(
     fun setCompact(compact: Boolean) = viewModelScope.launch { settingsRepository.update { it.copy(viewerCompact = compact) } }
 
     /** A camera shot's mode, picked by hand, is what the next shot opens in. */
+    /** A change from the style editor over the picture: the settings themselves. */
+    fun updateSettings(transform: (AppSettings) -> AppSettings) {
+        viewModelScope.launch { settingsRepository.update(transform) }
+    }
+
     fun rememberCameraMode(mode: ViewMode) {
         if (gallery.origin != GalleryOrigin.Camera) return
         viewModelScope.launch { settingsRepository.update { it.copy(cameraMode = mode) } }

@@ -535,6 +535,15 @@
     <string name="tabs_experiment_desc">Эксперимент. Выбор из нескольких значений и режимы просмотрщика выглядят как вкладки с бегущей полосой</string>
     <string name="help_expand">Подробнее</string>
     <string name="help_collapse">Свернуть</string>
+    <string name="style_editor">Стиль текста</string>
+    <string name="style_preset_save">Сохранить как пресет</string>
+    <string name="style_preset_name_hint">Название, например «Манга»</string>
+    <string name="style_preset_delete">Удалить пресет %1$s</string>
+    <string name="style_save">Сохранить</string>
+    <string name="style_reset">Сбросить</string>
+    <string name="style_text_colour">Цвет текста</string>
+    <string name="style_fill_colour">Фон под текстом</string>
+    <string name="viewer_style">Стиль</string>
     <string name="viewer_buttons">Кнопки просмотрщика</string>
     <string name="viewer_buttons_side">Край</string>
     <string name="viewer_buttons_right">Справа</string>

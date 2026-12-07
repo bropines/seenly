@@ -63,6 +63,8 @@ fun OverlayStyle.withPrefs(prefs: OverlayPrefs): OverlayStyle = copy(
     uniformParagraphSize = prefs.uniformLineSize.toLayout(),
     growFromLineStart = prefs.growFromLineStart.toLayout(),
     reflowDenseParagraphs = prefs.reflowDense.toLayout(),
+    textColor = prefs.textColor ?: textColor,
+    fillColor = prefs.fillColor ?: fillColor,
 )
 
 private fun RefineChoice.toLayout(): LayoutChoice = when (this) {
